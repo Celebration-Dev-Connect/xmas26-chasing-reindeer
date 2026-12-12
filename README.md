@@ -1,9 +1,29 @@
-# Our project
+# Serve Ready
 
 ## Our pitch
 
-_Paste your team's one-page pitch here (copy it from the pitch you picked), then commit and push.
-That earns **Glad Tidings**._
+**Volunteer training that feels like collecting cards.** A hackathon prototype for our church by
+team Chasing Reindeer.
+
+### The problem
+
+Volunteer training lives in a different spreadsheet for every serving team. Teams can't reuse each
+other's training, and a leader on a Sunday morning can't tell what a volunteer is trained to do.
+
+### The pitch
+
+- **Training paths a team builds once and reuses**, organized by team, position and tier.
+- **Leads sign off steps as they happen**, and any leader can look a volunteer up.
+- **Refreshers** for training that expires, like yearly safety.
+- **Every position is a collectible card:** Bronze → Silver → Gold → Emerald → Diamond. Earn the
+  right to say "I am a Diamond Camera 3 Operator".
+- **Sealed rewards** to open, with XP, awards and the occasional cosmetic surprise.
+- **A weekly serving check-in** and streaks. No leaderboards.
+
+Built for Team Leads on every serving team (production, kids, hospitality, parking…) and for new and
+existing volunteers. Planning Center stays the source of people and teams; this only tracks training.
+
+Full details: [feature spec](specs/001-serve-ready/spec.md)
 
 ---
 
