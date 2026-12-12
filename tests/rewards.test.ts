@@ -266,8 +266,9 @@ describe("weekly check-in", () => {
   const on = (moment: string) => checkIn({ ...ctx, now: () => new Date(moment) }, volunteer);
 
   it("starts weeks on Monday, Edmonton time", () => {
-    expect(weekOf(new Date("2026-12-14T06:59:00Z"))).toBe("2026-12-07"); // Sunday night in Edmonton
-    expect(weekOf(new Date("2026-12-14T07:00:00Z"))).toBe("2026-12-14");
+    // Times that hold whether Edmonton is 6 or 7 hours behind UTC: tz data versions differ on winter.
+    expect(weekOf(new Date("2026-12-14T05:00:00Z"))).toBe("2026-12-07"); // still Sunday night there
+    expect(weekOf(new Date("2026-12-14T08:00:00Z"))).toBe("2026-12-14");
   });
 
   it("counts once a week and builds a streak", async () => {
