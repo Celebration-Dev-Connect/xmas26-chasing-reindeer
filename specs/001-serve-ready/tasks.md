@@ -14,7 +14,7 @@ imports end in `.ts`. Escape all text put into HTML. Never log names or emails.
 
 ## Phase 1: Setup
 
-- [ ] T001 Initialize the Node starter and restore the pitch in `README.md`:
+- [X] T001 Initialize the Node starter and restore the pitch in `README.md`:
   1. Commit everything first with `git add -A && git commit`, because `./launchpad init` commits
      the whole folder and overwrites `README.md` and `.gitignore`.
   2. Run `./launchpad init node`. It copies the starter, removes `starters/` and commits.
@@ -25,7 +25,7 @@ imports end in `.ts`. Escape all text put into HTML. Never log names or emails.
      and leave out the old "Hackathon team repo" section.
   5. Check `.gitignore` still ignores `node_modules/`, `.data/` and `.env`.
   6. Run `npm install` and `./launchpad test`, commit as `docs: restore Serve Ready pitch`, and push.
-- [ ] T002 Run `npx -y github:Celebration-Dev-Connect/pco-practice-api init` (adds `pco-data/`,
+- [X] T002 Run `npx -y github:Celebration-Dev-Connect/pco-practice-api init` (adds `pco-data/`,
   `PCO.md`, `src/pco.ts`, `tests/pco.test.ts`, `.env.example` and two `Dockerfile` lines), then
   `./launchpad test`, commit and push
 - [ ] T003 Run `./launchpad deploy` with the otherwise untouched starter and confirm the printed URL

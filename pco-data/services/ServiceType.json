@@ -1,0 +1,6 @@
+[
+  {"id":"1","attributes":{"name":"Sunday Services","sequence":0,"frequency":"Weekly","permissions":"Administrator","scheduled_publish":false}},
+  {"id":"2","attributes":{"name":"RIZN Youth","sequence":1,"frequency":"Weekly","permissions":"Administrator","scheduled_publish":false}},
+  {"id":"3","attributes":{"name":"Celebration Kids","sequence":2,"frequency":"Weekly","permissions":"Administrator","scheduled_publish":false}},
+  {"id":"4","attributes":{"name":"Special Events","sequence":3,"frequency":"None","permissions":"Administrator","scheduled_publish":false}}
+]

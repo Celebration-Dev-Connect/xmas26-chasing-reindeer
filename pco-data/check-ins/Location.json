@@ -1,0 +1,8 @@
+[
+  {"id":"1","attributes":{"name":"Babies & Toddlers","kind":"Location","opened":true,"position":0,"child_or_adult":"child","age_min_in_months":0,"age_max_in_months":23,"age_range_by":"birthdate"},"relationships":{"event":"1"}},
+  {"id":"2","attributes":{"name":"Pre-School","kind":"Location","opened":true,"position":1,"child_or_adult":"child","age_min_in_months":24,"age_max_in_months":59,"age_range_by":"birthdate"},"relationships":{"event":"1"}},
+  {"id":"3","attributes":{"name":"Kindergarten","kind":"Location","opened":true,"position":2,"child_or_adult":"child","age_min_in_months":60,"age_max_in_months":71,"age_range_by":"birthdate"},"relationships":{"event":"1"}},
+  {"id":"4","attributes":{"name":"Kids Auditorium","kind":"Location","opened":true,"position":3,"child_or_adult":"child","age_min_in_months":72,"age_max_in_months":119,"age_range_by":"birthdate"},"relationships":{"event":"1"}},
+  {"id":"5","attributes":{"name":"The Loft","kind":"Location","opened":true,"position":4,"child_or_adult":"child","age_min_in_months":120,"age_max_in_months":155,"age_range_by":"birthdate"},"relationships":{"event":"1"}},
+  {"id":"6","attributes":{"name":"RIZN Youth Auditorium","kind":"Location","opened":true,"position":0,"child_or_adult":"child","grade_min":7,"grade_max":12},"relationships":{"event":"2"}}
+]

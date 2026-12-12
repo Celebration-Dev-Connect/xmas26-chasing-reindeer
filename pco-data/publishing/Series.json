@@ -1,0 +1,5 @@
+[
+  {"id":"1","attributes":{"title":"Let the Light In","description":"An Advent series.","published":true,"started_at":"2026-10-25T16:00:00Z","episodes_count":2},"relationships":{"channel":"1"}},
+  {"id":"2","attributes":{"title":"Willing and Able","description":"","published":true,"started_at":"2026-09-20T16:00:00Z","episodes_count":7},"relationships":{"channel":"1"}},
+  {"id":"3","attributes":{"title":"Here Comes Trouble","description":"","published":true,"started_at":"2026-08-16T16:00:00Z","episodes_count":7},"relationships":{"channel":"1"}}
+]

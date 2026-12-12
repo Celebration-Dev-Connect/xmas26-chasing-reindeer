@@ -1,0 +1,3 @@
+[
+  {"id":"1","attributes":{"name":"Celebration Church","street":"7215 Argyll Road","city":"Edmonton","state":"AB","zip":"T6C 4J2","country":"CA","time_zone":"America/Edmonton","website":"https://celebrationedmonton.com","contact_email_address":"hello@example.org","phone_number":"780-555-0100","church_center_enabled":true,"twenty_four_hour_time":false,"description":"Sunday services at 9:00, 10:30 and 12:00."},"relationships":{"organization":"1"}}
+]

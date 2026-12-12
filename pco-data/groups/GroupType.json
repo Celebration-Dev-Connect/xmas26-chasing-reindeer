@@ -1,0 +1,5 @@
+[
+  {"id":"1","attributes":{"name":"Faith Groups","description":"Groups that grow faith through study, prayer and conversation.","color":"#5b7fde","position":0,"church_center_visible":true,"church_center_map_visible":false}},
+  {"id":"2","attributes":{"name":"Fun Groups","description":"Groups built around a shared hobby or activity.","color":"#e3a33b","position":1,"church_center_visible":true,"church_center_map_visible":false}},
+  {"id":"3","attributes":{"name":"Formation Groups","description":"Groups that build practical life skills and character.","color":"#4aa37a","position":2,"church_center_visible":true,"church_center_map_visible":false}}
+]

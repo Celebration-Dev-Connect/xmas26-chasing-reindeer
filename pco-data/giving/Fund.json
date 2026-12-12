@@ -1,0 +1,7 @@
+[
+  {"id":"1","attributes":{"name":"General","default":true,"visibility":"everywhere","description":"General fund","deletable":false,"color":"#1f77b4"}},
+  {"id":"2","attributes":{"name":"Missions","default":false,"visibility":"everywhere","description":"Missions fund","deletable":false,"color":"#2ca02c"}},
+  {"id":"3","attributes":{"name":"Building","default":false,"visibility":"everywhere","description":"Building fund","deletable":false,"color":"#9467bd"}},
+  {"id":"4","attributes":{"name":"Benevolence","default":false,"visibility":"everywhere","description":"Benevolence fund","deletable":false,"color":"#d62728"}},
+  {"id":"5","attributes":{"name":"Christmas Offering","default":false,"visibility":"everywhere","description":"Christmas Offering fund","deletable":false,"color":"#ff7f0e"}}
+]

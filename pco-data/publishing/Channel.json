@@ -1,0 +1,3 @@
+[
+  {"id":"1","attributes":{"name":"Sunday Messages","description":"Celebration Edmonton Audio Podcast","published":true,"enable_audio":true,"enable_on_demand_video":true,"enable_watch_live":true,"position":0,"url":"https://example.com/watch","podcast_feed_url":"https://example.com/podcast.xml"}}
+]
