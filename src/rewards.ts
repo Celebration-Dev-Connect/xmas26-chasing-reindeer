@@ -334,7 +334,17 @@ export async function undo(
     if (!completion) return;
     const [step] = await tx.select().from(steps).where(eq(steps.id, stepId));
     if (!leads(completion.signedTeamId) && !leads(step!.ownerTeamId)) {
-      throw new RuleError("Only the team that signed this off, or the team that owns the step, can undo it.", 403);
+      // Or someone who leads just one of the positions that team signed it for.
+      const theirs = teams.flatMap((t) => (t.positionLeads ?? [])
+        .filter((l) => l.personId === undoneBy && t.id === completion.signedTeamId)
+        .flatMap((l) => l.positionIds));
+      const inTheirs = theirs.length
+        ? await tx.select().from(pathSteps).innerJoin(paths, eq(paths.id, pathSteps.pathId))
+            .where(and(eq(pathSteps.stepId, stepId), inArray(paths.positionId, theirs)))
+        : [];
+      if (!inTheirs.length) {
+        throw new RuleError("Only the team that signed this off, or the team that owns the step, can undo it.", 403);
+      }
     }
 
     const renewalKey = `renew:${personId}:${stepId}:%`;

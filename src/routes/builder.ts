@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { currentPerson, leadsTeam, requireUser, viewer } from "../auth.ts";
+import { currentPerson, requireUser, viewer } from "../auth.ts";
+import { ledPositionIds } from "../directory.ts";
 import {
   addNewStep, copyPath, createPath, editStep, getPath, livePath, moveInPath, pathStepList, publishedPaths, publishPath,
   readStepInput, removeStep, reusableSteps, reuseStep, toggleCheckpoint,
@@ -19,7 +20,7 @@ export function builderRoutes(ctx: RewardsContext): Router {
     const tier = intParam(tierValue);
     if (!position || !tier || tier > 5) return void notFound(res);
     const team = (await directory.teams()).find((t) => t.id === position.teamId)!;
-    if (!(await leadsTeam(directory, currentPerson(res).id, team.id))) return void res.sendStatus(403);
+    if (!(await ledPositionIds(directory, currentPerson(res).id)).has(position.id)) return void res.sendStatus(403);
     return { position, team, tier };
   }
 
@@ -27,7 +28,7 @@ export function builderRoutes(ctx: RewardsContext): Router {
     const id = intParam(req.params.pathId);
     const path = id ? await getPath(db, id) : undefined;
     if (!path) return void notFound(res);
-    if (!(await leadsTeam(directory, currentPerson(res).id, path.teamId))) return void res.sendStatus(403);
+    if (!(await ledPositionIds(directory, currentPerson(res).id)).has(path.positionId)) return void res.sendStatus(403);
     return path;
   }
 

@@ -2,7 +2,7 @@
 // acceptable only because every person here is invented.
 
 import type { Request, RequestHandler, Response } from "express";
-import { fullName, type Directory, type Person } from "./directory.ts";
+import { fullName, ledBy, type Directory, type Person } from "./directory.ts";
 import type { Viewer } from "./views/layout.ts";
 
 const COOKIE = "sr_person";
@@ -38,7 +38,7 @@ export function requireUser(directory: Directory): RequestHandler {
       return res.redirect(303, "/sign-in");
     }
     res.locals.person = person;
-    res.locals.leader = (await directory.teams()).some((t) => t.leaderIds.includes(person.id));
+    res.locals.leader = (await ledBy(directory, person.id)).length > 0;
     next();
   };
 }

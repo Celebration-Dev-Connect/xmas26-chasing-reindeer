@@ -32,6 +32,7 @@ export function layout({ title, body, viewer, active, notice, wide }: Page): str
     <link rel="stylesheet" href="/styles.css" />
     <script src="/reveal.js" defer></script>
     <script src="/card.js" type="module"></script>
+    <script src="/deck.js" type="module"></script>
   </head>
   <body>
     <header class="top">

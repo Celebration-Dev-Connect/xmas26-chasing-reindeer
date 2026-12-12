@@ -27,3 +27,6 @@ each, one lead (Zoe), and volunteers from brand new to several Diamond cards. Se
 5. Share the card; open the link signed out; turn sharing off and expect 404.
 6. Sign in as Rachel: seven Diamond cards and the Diamond Camera Team set. As Lydia: a Gold card with progress toward Emerald.
 7. As Zoe, look up Kenji Patel: Needs Refresher. Sign the safety step again and it returns to Ready.
+8. Join from the sign-in page as a Lighting Operator. As Tevinn, add a Bronze path with one step and
+   publish it; the new person sees it. Sign it off and they have a reward waiting.
+9. On Rachel's My cards, swipe the top card, use the arrows, then "See all".

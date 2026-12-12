@@ -32,19 +32,19 @@ export function personPage(
   person: Person,
   statuses: PositionStatus[],
   sets: PositionSet[],
-  { leadsTeam, self }: { leadsTeam: (teamId: string) => boolean; self: boolean },
+  { leads, self }: { leads: (positionId: string) => boolean; self: boolean },
   viewer: Viewer,
 ): string {
   const sections = statuses.map((s) => {
     const paths = s.paths.map((path) => {
       const actions = (step: StepView) =>
-        !self && leadsTeam(path.teamId) && (step.status === "expired" || step.status === "expiring")
+        !self && leads(path.positionId) && (step.status === "expired" || step.status === "expiring")
           ? button(`/lead/people/${person.id}/paths/${path.id}/steps/${step.id}/sign`, "Sign again", {}, "big")
           : "";
       const needs = path.steps.some((step) => step.status === "expired" || step.status === "expiring");
       return `<details${needs ? " open" : ""}><summary>${TIER_NAMES[path.tier - 1]} steps</summary>${stepList(path.steps, { actions })}</details>`;
     });
-    const link = leadsTeam(s.teamId)
+    const link = leads(s.positionId)
       ? `<p><a href="/lead/people/${person.id}/positions/${s.positionId}">Open sign-off</a></p>`
       : "";
     return `<section class="panel">

@@ -36,10 +36,13 @@ function checkInPanel(view: PersonView): string {
 
 export function mePage(view: PersonView, viewer: Viewer, notice?: string): string {
   const cards = view.cards.length
-    ? `<div class="deck">${view.cards
+    ? `<div class="deck">${[...view.cards]
+        .sort((a, b) => b.tier - a.tier || a.positionName.localeCompare(b.positionName))
         .map((c) => `<a class="card-link" href="/me/positions/${c.positionId}">${cardHtml(c)}</a>`)
         .join("")}</div>`
-    : `<p class="panel">No training is set up for your positions yet. Your card shows up here as soon as a lead publishes a path.</p>`;
+    : viewer.leader && !view.teams.length
+      ? `<p class="panel">You're leading, not training. Build paths and sign people off on <a href="/lead">My team</a>.</p>`
+      : `<p class="panel">No training is set up for your positions yet. Your card shows up here as soon as a lead publishes a path.</p>`;
   const next = view.nextStep
     ? `<a class="panel next" href="/me/positions/${view.nextStep.positionId}">
         <span class="muted">Your next step</span>

@@ -3,9 +3,13 @@
 // Everything goes through the Directory type, so a real client could replace this later.
 
 import { readFileSync } from "node:fs";
+import { POSITION_LEADS } from "./demo.ts";
 
 export type Person = { id: string; firstName: string; lastName: string };
-export type Team = { id: string; name: string; memberIds: string[]; leaderIds: string[] };
+/** Someone who leads just some of a team's positions, under their own name for them. */
+export type PositionLead = { personId: string; name: string; positionIds: string[] };
+
+export type Team = { id: string; name: string; memberIds: string[]; leaderIds: string[]; positionLeads?: PositionLead[] };
 export type Position = { id: string; name: string; teamId: string };
 
 export type Directory = {
@@ -17,7 +21,27 @@ export type Directory = {
   positionsOf(personId: string): Promise<Position[]>;
 };
 
-export const fullName = (p: Person) => `${p.firstName} ${p.lastName}`;
+export const fullName = (p: Person) => `${p.firstName} ${p.lastName}`.trim();
+
+/** A team, or part of one, that somebody leads. */
+export type Led = { team: Team; name: string; whole: boolean; positions: Position[] };
+
+export async function ledBy(directory: Directory, personId: string): Promise<Led[]> {
+  const positions = await directory.positions();
+  return (await directory.teams()).flatMap((team): Led[] => {
+    const theirs = positions.filter((p) => p.teamId === team.id);
+    if (team.leaderIds.includes(personId)) return [{ team, name: team.name, whole: true, positions: theirs }];
+    return (team.positionLeads ?? [])
+      .filter((lead) => lead.personId === personId)
+      .map((lead) => ({
+        team, name: lead.name, whole: false, positions: theirs.filter((p) => lead.positionIds.includes(p.id)),
+      }));
+  });
+}
+
+/** The ids of every position they lead. */
+export const ledPositionIds = async (directory: Directory, personId: string) =>
+  new Set((await ledBy(directory, personId)).flatMap((led) => led.positions.map((p) => p.id)));
 
 type DataRecord = { id: string; attributes: Record<string, unknown>; relationships: Record<string, unknown> };
 
@@ -39,6 +63,8 @@ function load() {
     name: text(r, "name"),
     memberIds: (r.relationships.people as string[] | undefined) ?? [],
     leaderIds: leaders.filter((l) => link(l, "team") === r.id).map((l) => link(l, "person")),
+    positionLeads: POSITION_LEADS.filter((l) => l.teamId === r.id)
+      .map(({ personId, name, positionIds }) => ({ personId, name, positionIds })),
   }));
   const positions: Position[] = read("services/TeamPosition").map((r) => ({
     id: r.id,

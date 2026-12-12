@@ -2,6 +2,8 @@
 
 export const DEMO_PEOPLE = {
   productionLead: "1036",
+  graphicsLead: "1221", // leads only the Graphics positions
+  lightingLead: "1222", // a new team with no plans yet
   volunteer: "1209", // one step short of Camera 3 Bronze
   midway: "1213", // Gold Camera 2
   multiTeam: "1137", // progressing on four teams
@@ -9,7 +11,7 @@ export const DEMO_PEOPLE = {
   lapsed: "1057", // yearly safety has expired
 } as const;
 
-export const DEMO_TEAMS = { production: "2", ushers: "5", cafe: "7", kids: "10", security: "12" } as const;
+export const DEMO_TEAMS = { production: "2", ushers: "5", cafe: "7", kids: "10", security: "12", lighting: "13" } as const;
 
 export const DEMO_POSITIONS = {
   videoDirector: "34",
@@ -25,4 +27,18 @@ export const DEMO_POSITIONS = {
   kidsClassLeader: "26",
   usher: "17",
   cashier: "22",
+  lighting: "44",
 } as const;
+
+/**
+ * People who lead only some of a team's positions. Planning Center has no such thing, so it lives
+ * here: they see and change just these, and the team's own leads still see everything.
+ */
+export const POSITION_LEADS = [
+  {
+    personId: DEMO_PEOPLE.graphicsLead,
+    teamId: DEMO_TEAMS.production,
+    name: "Production Graphics",
+    positionIds: [DEMO_POSITIONS.graphics1, DEMO_POSITIONS.graphics2, DEMO_POSITIONS.graphics3],
+  },
+];

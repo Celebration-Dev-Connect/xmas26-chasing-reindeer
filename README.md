@@ -42,6 +42,15 @@ Run `./launchpad dev` (or open your live link), then pick a demo person on the s
 The sample team is Production: Video Director, Camera 1–6 and Graphics 1–3, each with all five
 tiers already planned.
 
+**Build a plan from scratch:** sign in as **Tevinn**, who leads a new Lighting team with no plans.
+**Chase** leads just the Production Graphics positions.
+
+**Let the judges in:** on the sign-in page, "New here? Jump in" takes a name and a position. They're
+signed in at once and show up on their lead's tracker, ready to be signed off. There's no real
+Planning Center behind this, so these people are saved in the app's own database.
+
+On **My cards**, swipe the top card or use the arrows to flick through the deck.
+
 The longer walk-through is in [quickstart.md](specs/001-serve-ready/quickstart.md).
 
 ## How it works
@@ -67,8 +76,8 @@ One small web server (Express, TypeScript run directly by Node) that draws the p
 
 - **Words or layout:** `src/views/`. **Colours and card designs:** `public/styles.css`.
 - **XP values, tier bonuses, awards, surprises:** the constants at the top of `src/rewards.ts`.
-- **A new database field:** change `src/schema.ts` and `src/db.ts`, and bump `SCHEMA_VERSION`. The
-  training data is dropped and reloaded from the samples on the next start.
+- **A new database field:** change `src/schema.ts`, then add a migration at the end of
+  `src/migrations.ts`. Never edit an old one. Saved data is kept across restarts and updates.
 - **Start the data over on your laptop:** stop the app and delete `.data/`.
 - **Put it online:** commit, `git push`, then `./launchpad deploy` (or **Actions → Deploy → Run
   workflow**). It takes about 5 minutes.

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { currentPerson, requireAnyLeader, requireUser, viewer } from "../auth.ts";
 import type { RewardsContext } from "../rewards.ts";
+import { ledPositionIds } from "../directory.ts";
 import { positionSets } from "../sets.ts";
 import { positionStatuses } from "../view.ts";
 import { personPage, searchPage } from "../views/lookup.ts";
@@ -20,7 +21,7 @@ export function lookupRoutes(ctx: RewardsContext): Router {
     if (!person) return notFound(res);
     const me = currentPerson(res).id;
     const teams = await ctx.directory.teams();
-    const led = new Set(teams.filter((t) => t.leaderIds.includes(me)).map((t) => t.id));
+    const led = await ledPositionIds(ctx.directory, me);
     const statuses = await positionStatuses(ctx, person.id);
     const sets = positionSets(await ctx.directory.positions(), (id) => teams.find((t) => t.id === id)?.name ?? "",
       new Map(statuses.map((s) => [s.positionId, { tier: s.tier, lapsed: s.status === "Needs refresher" }])));
@@ -28,7 +29,7 @@ export function lookupRoutes(ctx: RewardsContext): Router {
       person,
       statuses,
       sets,
-      { leadsTeam: (teamId) => led.has(teamId), self: person.id === me },
+      { leads: (positionId) => led.has(positionId), self: person.id === me },
       viewer(res),
     ));
   });

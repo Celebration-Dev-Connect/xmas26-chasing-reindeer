@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import express, { type ErrorRequestHandler } from "express";
 import { signedInId, signIn, signOut } from "./auth.ts";
 import type { Db } from "./db.ts";
+import { withDemoPeople } from "./demo-people.ts";
 import { DEMO_PEOPLE } from "./demo.ts";
 import { fullName, type Directory } from "./directory.ts";
 import { RuleError, type RewardsContext } from "./rewards.ts";
@@ -19,6 +20,8 @@ import { welcomePage } from "./views/welcome.ts";
 
 const DEMO_ABOUT: Record<string, string> = {
   [DEMO_PEOPLE.productionLead]: "Leads the Production team",
+  [DEMO_PEOPLE.graphicsLead]: "Leads Production Graphics",
+  [DEMO_PEOPLE.lightingLead]: "Leads the new Lighting team, with no plans yet",
   [DEMO_PEOPLE.volunteer]: "Just starting, one step short of a Bronze card",
   [DEMO_PEOPLE.midway]: "Part way there, with a Gold card",
   [DEMO_PEOPLE.multiTeam]: "Growing on four different teams",
@@ -26,7 +29,8 @@ const DEMO_ABOUT: Record<string, string> = {
   [DEMO_PEOPLE.lapsed]: "Safety training has expired",
 };
 
-export function createApp(db: Db, directory: Directory, options: Partial<RewardsContext> = {}) {
+export function createApp(db: Db, base: Directory, options: Partial<RewardsContext> = {}) {
+  const directory = withDemoPeople(base, db);
   const ctx: RewardsContext = { ...options, db, directory };
   const app = express();
   app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
@@ -37,26 +41,55 @@ export function createApp(db: Db, directory: Directory, options: Partial<Rewards
     res.type("html").send(welcomePage(Boolean(signedInId(req))));
   });
 
-  async function demoChoices(): Promise<DemoChoice[]> {
+  // After "/", so the health check never waits for the database.
+  app.use(async (_req, _res, next) => {
+    await directory.refresh();
+    next();
+  });
+
+  async function signInScreen(problem?: string): Promise<string> {
     const found = await Promise.all(Object.values(DEMO_PEOPLE).map((id) => directory.person(id)));
-    return found.filter((p) => p !== undefined).map((p) => ({ id: p.id, name: fullName(p), about: DEMO_ABOUT[p.id]! }));
+    const demo: DemoChoice[] = found.filter((p) => p !== undefined)
+      .map((p) => ({ id: p.id, name: fullName(p), about: DEMO_ABOUT[p.id]! }));
+    const teams = await directory.teams();
+    const positions = await directory.positions();
+    const joined: DemoChoice[] = [];
+    for (const person of directory.joined().reverse()) {
+      const [position] = await directory.positionsOf(person.id);
+      joined.push({ id: person.id, name: fullName(person), about: position?.name ?? "" });
+    }
+    const places = teams
+      .map((team) => ({ team: team.name, positions: positions.filter((p) => p.teamId === team.id) }))
+      .filter((place) => place.positions.length);
+    return signInPage({ demo, joined, places }, problem);
   }
 
   app.get("/sign-in", async (_req, res) => {
+    res.type("html").send(await signInScreen());
+  });
+
+  app.post("/join", async (req, res) => {
+    let person;
     try {
-      res.type("html").send(signInPage(await demoChoices()));
-    } catch {
-      res.status(503).type("html").send(signInPage([], "Sign-in isn't working right now. Try again in a moment."));
+      person = await directory.join({
+        firstName: req.body?.firstName, lastName: req.body?.lastName, positionId: req.body?.position,
+      });
+    } catch (error) {
+      if (!(error instanceof RuleError)) throw error;
+      res.status(400).type("html").send(await signInScreen(error.message));
+      return;
     }
+    signIn(res, person.id);
+    res.redirect(303, "/me");
   });
 
   app.post("/sign-in", async (req, res) => {
     const picked = String(req.body?.person ?? "");
-    const person = Object.hasOwn(DEMO_ABOUT, picked)
+    const person = Object.hasOwn(DEMO_ABOUT, picked) || directory.joined().some((p) => p.id === picked)
       ? await directory.person(picked)
       : await directory.findByEmail(String(req.body?.email ?? ""));
     if (!person) {
-      res.status(400).type("html").send(signInPage(await demoChoices(), "No one has that email."));
+      res.status(400).type("html").send(await signInScreen("No one has that email."));
       return;
     }
     signIn(res, person.id);

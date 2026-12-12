@@ -1,8 +1,10 @@
-// Sample paths and progress for the demo. Loaded once, into empty tables.
+// Sample paths and progress for the demo. Each part is loaded once per database and recorded, so it
+// never comes back to overwrite what people have done since. To add more samples later, add another
+// runOnce step at the bottom with a new id.
 
 import { and, asc, eq, isNull, notInArray } from "drizzle-orm";
 import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "./demo.ts";
-import type { Db } from "./db.ts";
+import { runOnce, type Db } from "./db.ts";
 import type { Directory } from "./directory.ts";
 import {
   addMonths, CATEGORY_XP, checkIn, evaluate, openReward, signOff, type RewardsContext,
@@ -330,66 +332,73 @@ async function addMultiTeamExample(ctx: RewardsContext, today: Date) {
   await loadHistory(ctx, all, { personId: DEMO_PEOPLE.multiTeam, positions }, today);
 }
 
-/** Returns false if there was already data. All in one transaction, so a failed run can be retried. */
-export async function seedIfEmpty({ db, directory }: { db: Db; directory: Directory }, today = new Date()): Promise<boolean> {
-  if ((await db.select().from(paths).limit(1)).length) {
-    await db.transaction(async (tx) => {
-      const ctx: RewardsContext = { db: tx as unknown as Db, directory, drawExtra: () => null };
-      await completeCameraSet(ctx, today);
-      await addMultiTeamExample(ctx, today);
-    });
-    return false;
+/** Everything a brand new database starts with. */
+async function loadSamples(inTx: Db, directory: Directory, today: Date) {
+  const all = await createPaths(inTx);
+  const { volunteer, lapsed, productionLead } = DEMO_PEOPLE;
+
+  // What the next new reward hides. Nothing is left to chance, so every reset looks the same.
+  const surprises: Extra[] = [];
+  const ctx: RewardsContext = { db: inTx, directory, drawExtra: () => surprises.shift() ?? null };
+  const sign = async (personId: string, path: SeededPath, stepId: number, signedAt: Date) =>
+    (await signOff(ctx, { personId, pathId: path.id, stepId, signerId: productionLead, signedAt })).rewardId;
+  const open = async (personId: string, rewardId: number | undefined) => {
+    if (rewardId !== undefined) await openReward(ctx, personId, rewardId);
+  };
+  const daysAgo = (days: number) => new Date(today.getTime() - days * DAY);
+
+  for (const person of ROSTER) {
+    // One surprise per weekly check-in, enough to include any frame the person wears.
+    surprises.length = 0;
+    surprises.push(...EXTRAS.slice(0, person.streak ?? 0));
+    if (person.frame && !surprises.some((e) => e.name === person.frame![1])) {
+      surprises[0] = { kind: "frame", name: person.frame[1] };
+    }
+    await loadHistory(ctx, all, person, today);
+    surprises.length = 0;
   }
 
+  // Silver Camera 3 finished 13 months ago, so their yearly safety has run out.
+  const [bronze, silver] = all.get(P.camera3)!;
+  await inTx.insert(assignments).values({ personId: lapsed, pathId: silver!.id, assignedBy: productionLead });
+  for (const path of [bronze!, silver!]) {
+    for (const step of path.steps) {
+      await open(lapsed, await sign(lapsed, path, step.id, addMonths(today, -13)));
+    }
+  }
+
+  // One step short of Camera 3 Bronze…
+  surprises.push({ kind: "frame", name: "Starlight" });
+  for (const [i, step] of bronze!.steps.slice(0, -1).entries()) {
+    await open(volunteer, await sign(volunteer, bronze!, step.id, daysAgo(30 - i * 7)));
+  }
+  // …and has just finished Graphics 1 Bronze, with that reward still waiting.
+  const [graphics] = all.get(P.graphics1)!;
+  const remaining = graphics!.steps.slice(2); // the first two are already signed, on Camera 3
+  for (const [i, step] of remaining.entries()) {
+    const last = i === remaining.length - 1;
+    if (last) surprises.push({ kind: "sticker", name: "Golden headset" });
+    const rewardId = await sign(volunteer, graphics!, step.id, daysAgo(remaining.length - i));
+    if (!last) await open(volunteer, rewardId);
+  }
+}
+
+/**
+ * Loads whatever samples this database hasn't had. Returns true only when it filled an empty one.
+ * All in one transaction, so a failed run can be retried.
+ */
+export async function seedIfEmpty({ db, directory }: { db: Db; directory: Directory }, today = new Date()): Promise<boolean> {
+  let filled = false;
   await db.transaction(async (tx) => {
     const inTx = tx as unknown as Db;
-    const all = await createPaths(inTx);
-    const { volunteer, lapsed, productionLead } = DEMO_PEOPLE;
-
-    // What the next new reward hides. Nothing is left to chance, so every reset looks the same.
-    const surprises: Extra[] = [];
-    const ctx: RewardsContext = { db: inTx, directory, drawExtra: () => surprises.shift() ?? null };
-    const sign = async (personId: string, path: SeededPath, stepId: number, signedAt: Date) =>
-      (await signOff(ctx, { personId, pathId: path.id, stepId, signerId: productionLead, signedAt })).rewardId;
-    const open = async (personId: string, rewardId: number | undefined) => {
-      if (rewardId !== undefined) await openReward(ctx, personId, rewardId);
-    };
-    const daysAgo = (days: number) => new Date(today.getTime() - days * DAY);
-
-    for (const person of ROSTER) {
-      // One surprise per weekly check-in, enough to include any frame the person wears.
-      surprises.length = 0;
-      surprises.push(...EXTRAS.slice(0, person.streak ?? 0));
-      if (person.frame && !surprises.some((e) => e.name === person.frame![1])) {
-        surprises[0] = { kind: "frame", name: person.frame[1] };
-      }
-      await loadHistory(ctx, all, person, today);
-      surprises.length = 0;
-    }
-
-    // Silver Camera 3 finished 13 months ago, so their yearly safety has run out.
-    const [bronze, silver] = all.get(P.camera3)!;
-    await inTx.insert(assignments).values({ personId: lapsed, pathId: silver!.id, assignedBy: productionLead });
-    for (const path of [bronze!, silver!]) {
-      for (const step of path.steps) {
-        await open(lapsed, await sign(lapsed, path, step.id, addMonths(today, -13)));
-      }
-    }
-
-    // One step short of Camera 3 Bronze…
-    surprises.push({ kind: "frame", name: "Starlight" });
-    for (const [i, step] of bronze!.steps.slice(0, -1).entries()) {
-      await open(volunteer, await sign(volunteer, bronze!, step.id, daysAgo(30 - i * 7)));
-    }
-    // …and has just finished Graphics 1 Bronze, with that reward still waiting.
-    const [graphics] = all.get(P.graphics1)!;
-    const remaining = graphics!.steps.slice(2); // the first two are already signed, on Camera 3
-    for (const [i, step] of remaining.entries()) {
-      const last = i === remaining.length - 1;
-      if (last) surprises.push({ kind: "sticker", name: "Golden headset" });
-      const rewardId = await sign(volunteer, graphics!, step.id, daysAgo(remaining.length - i));
-      if (!last) await open(volunteer, rewardId);
-    }
+    const ctx: RewardsContext = { db: inTx, directory, drawExtra: () => null };
+    await runOnce(inTx, "sample-base", async () => {
+      if ((await inTx.select().from(paths).limit(1)).length) return; // loaded before this was recorded
+      await loadSamples(inTx, directory, today);
+      filled = true;
+    });
+    await runOnce(inTx, "sample-camera-set", () => completeCameraSet(ctx, today));
+    await runOnce(inTx, "sample-multi-team", () => addMultiTeamExample(ctx, today));
   });
-  return true;
+  return filled;
 }

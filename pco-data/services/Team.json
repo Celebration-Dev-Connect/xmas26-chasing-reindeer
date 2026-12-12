@@ -10,5 +10,6 @@
   {"id":"9","attributes":{"name":"Prayer","sequence":8,"schedule_to":"plan","default_status":"U","rehearsal_team":false,"secure_team":false},"relationships":{"service_type":"1","people":["1046","1010","1094","1074","1170","1174","1008","1072","1095","1142","1016","1187"]}},
   {"id":"10","attributes":{"name":"Celebration Kids","sequence":9,"schedule_to":"plan","default_status":"U","rehearsal_team":false,"secure_team":true},"relationships":{"service_type":"3","people":["1022","1175","1116","1094","1050","1093","1152","1101","1121","1076","1151","1082","1137"]}},
   {"id":"11","attributes":{"name":"RIZN Youth Leader","sequence":10,"schedule_to":"plan","default_status":"U","rehearsal_team":false,"secure_team":false},"relationships":{"service_type":"2","people":["1034","1148","1039","1090","1152","1030","1113","1074","1128","1115"]}},
-  {"id":"12","attributes":{"name":"Security","sequence":11,"schedule_to":"plan","default_status":"U","rehearsal_team":false,"secure_team":false},"relationships":{"service_type":"1","people":["1143","1072","1165","1024","1079","1060","1021","1174"]}}
+  {"id":"12","attributes":{"name":"Security","sequence":11,"schedule_to":"plan","default_status":"U","rehearsal_team":false,"secure_team":false},"relationships":{"service_type":"1","people":["1143","1072","1165","1024","1079","1060","1021","1174"]}},
+  {"id":"13","attributes":{"name":"Lighting","sequence":12,"schedule_to":"plan","default_status":"U","rehearsal_team":false,"secure_team":false},"relationships":{"service_type":"1","people":[]}}
 ]

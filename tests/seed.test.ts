@@ -1,6 +1,6 @@
 // The sample data, loaded from the real invented church. Broken data must block a deploy.
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openDb } from "../src/db.ts";
 import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "../src/demo.ts";
@@ -91,6 +91,7 @@ describe("sample data", () => {
 
   // Last, because it rewrites the veteran's history to look like an older database.
   it("tops up an older database with the camera set, once, without resetting it", async () => {
+    await opened.db.execute(sql`DELETE FROM migrations WHERE id = 'sample-camera-set'`);
     const mine = eq(schema.completions.personId, veteran);
     await opened.db.delete(schema.cards).where(eq(schema.cards.personId, veteran));
     await opened.db.delete(schema.completions).where(mine);
@@ -104,5 +105,13 @@ describe("sample data", () => {
 
     await seedIfEmpty({ db: opened.db, directory });
     expect(await opened.db.select().from(schema.completions)).toHaveLength(loaded.length);
+  });
+
+  it("never brings back a sign-off a lead has since removed", async () => {
+    await opened.db.delete(schema.cards).where(eq(schema.cards.personId, veteran));
+    await opened.db.delete(schema.completions).where(eq(schema.completions.personId, veteran));
+    await seedIfEmpty({ db: opened.db, directory }); // as on a restart
+    expect(await opened.db.select().from(schema.completions)
+      .where(eq(schema.completions.personId, veteran))).toHaveLength(0);
   });
 });

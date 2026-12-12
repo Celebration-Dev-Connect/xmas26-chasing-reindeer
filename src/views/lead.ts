@@ -20,6 +20,8 @@ export type Cell = {
 
 export type TeamSummary = {
   team: Team;
+  /** What this lead calls it: the team, or their part of it. */
+  title: string;
   members: { person: Person; positions: Position[]; cells: Map<string, Cell> }[];
   positions: { position: Position; tiers: ("published" | "draft" | undefined)[] }[];
 };
@@ -39,6 +41,7 @@ function trackerCell(person: Person, position: Position, cell: Cell): string {
 }
 
 function tracker({ team, members, positions }: TeamSummary): string {
+  if (!members.length) return `<p class="panel">No one serves here yet. People appear here when they join.</p>`;
   const rows = members.map(({ person, positions: held, cells }) => {
     const holds = new Set(held.map((p) => p.id));
     const tds = held.length
@@ -73,7 +76,7 @@ function plans({ positions }: TeamSummary): string {
 }
 
 export function teamPage(teams: TeamSummary[], viewer: Viewer): string {
-  const sections = teams.map((summary) => `<h2>${escapeHtml(summary.team.name)}</h2>
+  const sections = teams.map((summary) => `<h2>${escapeHtml(summary.title)}</h2>
       <p class="muted">Tap a rank to sign someone off.</p>
       ${tracker(summary)}
       <h2>Training paths</h2>

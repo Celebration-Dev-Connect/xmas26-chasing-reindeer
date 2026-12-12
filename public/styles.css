@@ -1893,9 +1893,17 @@ main.wide {
     border-bottom-left-radius: var(--round-lg);
   }
 
+  .matrix thead th:not(:first-child) {
+    width: auto; /* not the phone layout's full width */
+  }
+
   /* Equal columns, whatever the position is called. */
-  .tracker {
+  .tracker,
+  .plans {
     table-layout: fixed;
+  }
+
+  .tracker {
     min-width: 58rem;
   }
 
@@ -2082,6 +2090,74 @@ main.wide {
     grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
     gap: 1.75rem;
   }
+}
+
+/* ---------- The deck (deck.js) ---------- */
+
+.deck.stacked {
+  --step: clamp(1.3rem, 6vw, 2.75rem);
+  display: grid;
+  grid-template-columns: min(16.5rem, 100% - 3 * var(--step) - 0.5rem);
+  justify-content: center;
+  padding: 1.25rem calc(3 * var(--step)) 1.75rem 0;
+  outline: none;
+}
+
+.deck.stacked .card-link {
+  grid-area: 1 / 1;
+  transform-origin: 50% 90%;
+  transform: translateX(calc(var(--at) * var(--step))) rotate(calc(var(--at) * 4deg)) scale(calc(1 - var(--at) * 0.06));
+  filter: brightness(calc(1 - var(--at) * 0.17));
+  transition: transform 0.45s cubic-bezier(0.2, 1.2, 0.4, 1), filter 0.3s, opacity 0.3s;
+}
+
+.deck.stacked .card-link.buried {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.deck.stacked .card-link.dragging {
+  cursor: grabbing;
+}
+
+.deck.stacked.dealing .card-link {
+  transform: translateY(1.5rem) scale(0.94);
+  transition: none;
+}
+
+/* Only the top card throws light on the page, or four glows pile up. */
+.deck.stacked .card-link[aria-hidden] .card::before {
+  opacity: 0;
+}
+
+/* A thrown card stops at the edge of the page, or phones widen the whole page to fit it. */
+main:has(.deck.stacked) {
+  overflow-x: clip;
+}
+
+.deck-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.deck-controls p {
+  min-width: 4.5rem;
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.deck-controls button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.deck-controls [hidden] {
+  display: none;
 }
 
 /* ---------- Landing page ---------- */

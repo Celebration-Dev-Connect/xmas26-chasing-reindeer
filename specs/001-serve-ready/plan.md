@@ -38,7 +38,7 @@ for the reward rules and the demo walk-through, because a failing test blocks de
 | Principle | Status | How |
 |---|---|---|
 | I. Fun First | Pass | Card art, sealed-reward reveal and shiny extras are first-class work |
-| II. Demo Over Durability | Pass | Email-only sign-in, seeded demo data, no migrations |
+| II. Demo Over Durability | Pass | Email-only sign-in, seeded demo data |
 | III. Keep It Simple | Pass | Starter stack only; no front-end framework, no background jobs |
 | IV. A Few Hard Lines | Pass | Invented Practice PCO data only; no secrets; logs carry no names or emails |
 | Platform Constraints | Pass | Starter Dockerfile; deploy only via `./launchpad deploy` |

@@ -27,3 +27,11 @@ with an invented church.
 
 Your deployed app runs it too (init set up the Dockerfile).
 
+## Saved data is never wiped
+
+People create training plans in the live app, and they must survive restarts and updates.
+
+- Change a table only by adding a migration at the end of `src/migrations.ts`. Never edit a deployed
+  one, and don't `DROP`, `TRUNCATE` or delete data.
+- Sample data loads once per database (`runOnce` in `src/seed.ts`). Add new samples as a new step;
+  don't make an old one run again.

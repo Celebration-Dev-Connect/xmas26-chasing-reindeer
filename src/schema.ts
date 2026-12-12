@@ -1,6 +1,6 @@
 // Training data only. People, teams and positions come from Planning Center, so their ids are
-// stored as text. Each table here needs a matching CREATE TABLE in db.ts, and a change means
-// bumping SCHEMA_VERSION there. Meaning of each table: specs/001-serve-ready/data-model.md
+// stored as text. To change a table, edit it here and add a migration in migrations.ts; never edit an
+// old one. Meaning of each table: specs/001-serve-ready/data-model.md
 
 import { boolean, integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
 
@@ -129,3 +129,12 @@ export const checkins = pgTable(
   { personId: text("person_id").notNull(), week: text("week").notNull() }, // week: the Monday, YYYY-MM-DD
   (t) => [primaryKey({ columns: [t.personId, t.week] })],
 );
+
+/** Demo users added from the sign-in page. Everyone else comes from the invented Planning Center. */
+export const demoPeople = pgTable("demo_people", {
+  id: serial("id").primaryKey(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull().default(""),
+  positionId: text("position_id").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+});

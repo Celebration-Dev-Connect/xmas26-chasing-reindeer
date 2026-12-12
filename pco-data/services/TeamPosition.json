@@ -36,5 +36,6 @@
   {"id":"40","attributes":{"name":"Camera 6","sequence":6},"relationships":{"team":"2"}},
   {"id":"41","attributes":{"name":"Graphics 1","sequence":7},"relationships":{"team":"2"}},
   {"id":"42","attributes":{"name":"Graphics 2","sequence":8},"relationships":{"team":"2"}},
-  {"id":"43","attributes":{"name":"Graphics 3","sequence":9},"relationships":{"team":"2"}}
+  {"id":"43","attributes":{"name":"Graphics 3","sequence":9},"relationships":{"team":"2"}},
+  {"id":"44","attributes":{"name":"Lighting Operator","sequence":0},"relationships":{"team":"13"}}
 ]

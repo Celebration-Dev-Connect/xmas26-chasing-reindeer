@@ -24,11 +24,11 @@ Checked against a copy of the practice data on 2026-12-12.
   first, then replaced); infer positions from scheduled volunteers (only covers scheduled people).
 
 ## Database changes
-- **Decision**: A `SCHEMA_VERSION` number; when it changes, drop and recreate the app's tables and
-  reseed.
-- **Rationale**: `CREATE TABLE IF NOT EXISTS` never adds columns, and resetting a deployed database
-  otherwise needs a host. All data is invented.
-- **Alternatives**: Migrations (more work than a prototype needs).
+- **Decision** (changed after the build): a short list of migrations in `src/migrations.ts`, each run
+  once and recorded in the database. Sample data is loaded the same way, once.
+- **Rationale**: Plans created in the prototype must survive restarts and updates.
+- **Alternatives**: Drop and recreate on a version number (the first design: it erased everything);
+  drizzle-kit (another dependency and a build step for a handful of changes).
 
 ## Sign-in
 - **Decision**: Enter or pick an invented email; a cookie holds the person id.
