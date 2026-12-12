@@ -1,72 +1,82 @@
-// The whole app: one Express server that serves both pages and JSON from one container.
+// The whole app: one Express server that serves the pages from one container.
 
-import express from "express";
+import { fileURLToPath } from "node:url";
+import express, { type ErrorRequestHandler } from "express";
+import { currentPerson, requireUser, signedInId, signIn, signOut } from "./auth.ts";
 import type { Db } from "./db.ts";
-import { addEntry, listEntries, MAX_MESSAGE, MAX_NAME } from "./entries.ts";
-import { theme } from "./theme.ts";
+import { DEMO_PEOPLE } from "./demo.ts";
+import { fullName, type Directory } from "./directory.ts";
+import { escapeHtml, layout } from "./views/layout.ts";
+import { signInPage, type DemoChoice } from "./views/sign-in.ts";
+import { welcomePage } from "./views/welcome.ts";
 
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const DEMO_ABOUT: Record<string, string> = {
+  [DEMO_PEOPLE.volunteer]: "Volunteer, one step short of a Bronze card",
+  [DEMO_PEOPLE.filmLead]: "Leads the Film team",
+  [DEMO_PEOPLE.productionLead]: "Leads the Production team",
+  [DEMO_PEOPLE.lapsed]: "Volunteer whose safety training has expired",
+};
 
-export function createApp(db: Db) {
+export function createApp(db: Db, directory: Directory) {
   const app = express();
+  app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
   app.use(express.urlencoded({ extended: false }));
   app.use(express.json());
 
-  app.get("/", async (_req, res) => {
-    const list = await listEntries(db);
-    res.type("html").send(`<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(theme.eventName)}</title>
-    <style>
-      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem;
-             background: #0b1d33; color: #f5f1e6; line-height: 1.5; }
-      h1 { color: #f6c945; }
-      li { margin: 0.25rem 0; }
-      form { display: grid; gap: 0.5rem; margin: 1.5rem 0; }
-      input, textarea, button { font: inherit; padding: 0.5rem; border-radius: 0.4rem; border: 0; }
-      button { background: #f6c945; color: #0b1d33; font-weight: 600; cursor: pointer; }
-      .entry { border-top: 1px solid #2a4566; padding: 0.5rem 0; }
-    </style>
-  </head>
-  <body>
-    <h1>${escapeHtml(theme.greeting)}</h1>
-    <p>${escapeHtml(theme.tagline)}</p>
-    <ol>${theme.nextSteps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
-
-    <h2>Guestbook</h2>
-    <form method="post" action="/entries">
-      <input name="name" placeholder="Your first name" maxlength="${MAX_NAME}" />
-      <textarea name="message" placeholder="Say hello (made-up words only, this is public)" maxlength="${MAX_MESSAGE}" required></textarea>
-      <button type="submit">Sign the guestbook</button>
-    </form>
-    ${list
-      .map((e) => `<div class="entry"><strong>${escapeHtml(e.name)}</strong>: ${escapeHtml(e.message)}</div>`)
-      .join("")}
-  </body>
-</html>`);
+  app.get("/", (req, res) => {
+    res.type("html").send(welcomePage(Boolean(signedInId(req))));
   });
 
-  // Form posts come here, then go back to the page.
-  app.post("/entries", async (req, res) => {
+  async function demoChoices(): Promise<DemoChoice[]> {
+    const found = await Promise.all(Object.keys(DEMO_ABOUT).map((id) => directory.person(id)));
+    return found.filter((p) => p !== undefined).map((p) => ({ id: p.id, name: fullName(p), about: DEMO_ABOUT[p.id]! }));
+  }
+
+  app.get("/sign-in", async (_req, res) => {
     try {
-      await addEntry(db, String(req.body.name ?? ""), String(req.body.message ?? ""));
-      res.redirect(303, "/");
-    } catch (error) {
-      res.status(400).send(escapeHtml(error instanceof Error ? error.message : "Couldn't save that."));
+      res.type("html").send(signInPage(await demoChoices()));
+    } catch {
+      res.status(503).type("html").send(signInPage([], "Planning Center isn't answering. Try again in a moment."));
     }
   });
 
-  // The same data as JSON, to build on.
-  app.get("/api/entries", async (_req, res) => {
-    res.json(await listEntries(db));
+  app.post("/sign-in", async (req, res) => {
+    const picked = String(req.body?.person ?? "");
+    const person = Object.hasOwn(DEMO_ABOUT, picked)
+      ? await directory.person(picked)
+      : await directory.findByEmail(String(req.body?.email ?? ""));
+    if (!person) {
+      res.status(400).type("html").send(signInPage(await demoChoices(), "No one has that email."));
+      return;
+    }
+    signIn(res, person.id);
+    res.redirect(303, "/me");
   });
 
-  app.get("/api/hello", (_req, res) => {
-    res.json({ message: theme.greeting });
+  app.post("/sign-out", (_req, res) => {
+    signOut(res);
+    res.redirect(303, "/");
   });
+
+  // Stands in until the card collection is built (tasks T012 and T013).
+  app.get("/me", requireUser(directory), (_req, res) => {
+    const name = fullName(currentPerson(res));
+    res.type("html").send(
+      layout({
+        title: "My cards",
+        signedInAs: name,
+        body: `<h1>Hi, ${escapeHtml(currentPerson(res).firstName)}.</h1>
+          <p class="panel">You're signed in. Your card collection is being built next.</p>`,
+      }),
+    );
+  });
+
+  const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+    const status = typeof error?.status === "number" ? error.status : 500;
+    console.error("Request failed:", error instanceof Error ? error.message : "unknown error");
+    res.status(status).type("html").send(layout({ title: "Oops", body: "<h1>Something went wrong.</h1>" }));
+  };
+  app.use(onError);
 
   return app;
 }

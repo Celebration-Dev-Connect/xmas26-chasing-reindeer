@@ -9,6 +9,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY src ./src
+COPY public ./public
 
 # Practice Planning Center (https://github.com/Celebration-Dev-Connect/pco-practice-api)
 COPY --from=ghcr.io/celebration-dev-connect/pco-practice-api:1 /pco /pco

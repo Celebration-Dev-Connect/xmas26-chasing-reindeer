@@ -30,5 +30,6 @@
   {"id":"29","attributes":{"name":"Small Group Leader","sequence":0},"relationships":{"team":"11"}},
   {"id":"30","attributes":{"name":"Worship","sequence":1},"relationships":{"team":"11"}},
   {"id":"31","attributes":{"name":"Tech","sequence":2},"relationships":{"team":"11"}},
-  {"id":"32","attributes":{"name":"Security","sequence":0},"relationships":{"team":"12"}}
+  {"id":"32","attributes":{"name":"Security","sequence":0},"relationships":{"team":"12"}},
+  {"id":"33","attributes":{"name":"Camera 3 Operator","sequence":3},"relationships":{"team":"3"}}
 ]

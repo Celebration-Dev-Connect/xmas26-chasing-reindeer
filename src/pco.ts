@@ -18,7 +18,7 @@ export type PcoResponse<T = PcoRecord | PcoRecord[]> = {
   links?: { self?: string; next?: string; prev?: string };
 };
 
-/** GET a PCO path such as "/people/v2/people?per_page=10". Throws on errors. */
+/** GET a PCO path such as "/people/v2/people?per_page=10". Throws "PCO <status> for <path>". */
 export async function pcoGet<T = PcoRecord | PcoRecord[]>(path: string): Promise<PcoResponse<T>> {
   const base = process.env.PCO_BASE_URL ?? "http://127.0.0.1:4010";
   const appId = process.env.PCO_APP_ID ?? "pco_practice_app";
@@ -32,6 +32,7 @@ export async function pcoGet<T = PcoRecord | PcoRecord[]>(path: string): Promise
     await new Promise((r) => setTimeout(r, wait * 1000));
     return pcoGet(path);
   }
-  if (!res.ok) throw new Error(`PCO ${res.status} for ${path}: ${await res.text()}`);
+  // No query or response body: they can hold names and emails, and errors end up in the logs.
+  if (!res.ok) throw new Error(`PCO ${res.status} for ${path.split("?")[0]}`);
   return (await res.json()) as PcoResponse<T>;
 }

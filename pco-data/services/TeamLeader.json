@@ -1,0 +1,14 @@
+[
+  {"id":"1","attributes":{},"relationships":{"person":"1214","team":"1"}},
+  {"id":"2","attributes":{},"relationships":{"person":"1036","team":"2"}},
+  {"id":"3","attributes":{},"relationships":{"person":"1148","team":"3"}},
+  {"id":"4","attributes":{},"relationships":{"person":"1077","team":"4"}},
+  {"id":"5","attributes":{},"relationships":{"person":"1174","team":"5"}},
+  {"id":"6","attributes":{},"relationships":{"person":"1117","team":"6"}},
+  {"id":"7","attributes":{},"relationships":{"person":"1211","team":"7"}},
+  {"id":"8","attributes":{},"relationships":{"person":"1180","team":"8"}},
+  {"id":"9","attributes":{},"relationships":{"person":"1046","team":"9"}},
+  {"id":"10","attributes":{},"relationships":{"person":"1022","team":"10"}},
+  {"id":"11","attributes":{},"relationships":{"person":"1034","team":"11"}},
+  {"id":"12","attributes":{},"relationships":{"person":"1143","team":"12"}}
+]

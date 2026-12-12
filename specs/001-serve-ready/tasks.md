@@ -33,14 +33,14 @@ imports end in `.ts`. Escape all text put into HTML. Never log names or emails.
 
 ## Phase 2: Foundation (blocks all stories)
 
-- [ ] T004 [P] Add invented records in `pco-data/services/`: `TeamLeader.json` (at least one leader
+- [X] T004 [P] Add invented records in `pco-data/services/`: `TeamLeader.json` (at least one leader
   per team, two different leads for Film and Production);
   `PersonTeamPositionAssignment.json` (every member in each team's `people` gets one of that team's
   positions, matching `PlanPerson.json` where possible); add position "Camera 3 Operator" to the Film
   team in `TeamPosition.json`. The demo volunteer belongs to Film (Camera 3 Operator) and Production
   (Audio). Make sure leads and demo volunteers have an email in
   `pco-data/people/Email.json`. Pass `pco-practice-api check`
-- [ ] T005 [P] Replace the guestbook tables in `src/schema.ts` and `src/db.ts` with those in
+- [X] T005 [P] Replace the guestbook tables in `src/schema.ts` and `src/db.ts` with those in
   data-model.md: `paths` (tier 1–5, one live path per position and tier; `published_at` null means draft), `steps` (category one of
   orientation, shadowing, skill, safety, milestone; optional `valid_months`; `archived`),
   `path_steps` (`position`, `checkpoint`), `assignments` (tiers 2–5 only), `step_order`,
@@ -50,21 +50,21 @@ imports end in `.ts`. Escape all text put into HTML. Never log names or emails.
   (`opened_at` null means sealed, optional `extra`), `awards` (unique person and kind; `reward_id`),
   `checkins` (unique person and week). Add `SCHEMA_VERSION`; when it changes, drop and recreate these
   tables. Delete `src/entries.ts` and `tests/entries.test.ts`
-- [ ] T006 [P] Build `src/directory.ts` on `src/pco.ts`: teams, members, positions, leaders, search
+- [X] T006 [P] Build `src/directory.ts` on `src/pco.ts`: teams, members, positions, leaders, search
   people by name (`where[search_name]`), find by email (`where[emails][address]`), and one person's
   positions (`/services/v2/people/{id}/person_team_position_assignments?include=team_position.team`).
   Export a `Directory` type and `createDirectory()`, so other code takes it as a parameter and tests
   can pass a stand-in. Follow `links.next` when paging. Cache for 5 minutes and keep using the old copy if a refresh
   fails. Change the error in `src/pco.ts` to include only the status and the path without its query,
   and no response body
-- [ ] T007 [P] Create `src/views/layout.ts` (HTML page shell, `escapeHtml`, phone-first) and
+- [X] T007 [P] Create `src/views/layout.ts` (HTML page shell, `escapeHtml`, phone-first) and
   `public/styles.css`; serve `public/` from `src/app.ts`, add `COPY public ./public` to
   `Dockerfile`, and remove the guestbook page and `src/theme.ts`
-- [ ] T008 Add sign-in in `src/app.ts` (`createApp(db, directory)`): `GET/POST /sign-in` (email, or pick a demo person),
+- [X] T008 Add sign-in in `src/app.ts` (`createApp(db, directory)`): `GET/POST /sign-in` (email, or pick a demo person),
   `POST /sign-out`, a cookie holding the person id, and helpers `requireUser` and
   `requireLeaderOf(teamId)` (403). `GET /` must return 200 without touching the database or PCO;
   update `tests/app.test.ts` to match
-- [ ] T009 Add `stepStatus`, `evaluate`, `signOff` and `openReward` in `src/rewards.ts`, following the
+- [X] T009 Add `stepStatus`, `evaluate`, `signOff` and `openReward` in `src/rewards.ts`, following the
   rules in data-model.md and taking the directory as a parameter. `stepStatus` returns open, done, expiring (within 30 days) or expired from
   `signed_at` and `valid_months`. `signOff` takes a path, records the completion with the signing
   team, adds XP by category (10, 20, 30, 30, 50), rejects signing off yourself and a step not in one
@@ -75,9 +75,9 @@ imports end in `.ts`. Escape all text put into HTML. Never log names or emails.
   done and not expired; stop at the first that fails and skip missing tiers; bonus 50, 75, 100, 150,
   200. Put everything new, with a 1 in 4 cosmetic extra, in one sealed reward. `openReward` opens only
   the person's own reward
-- [ ] T010 Add awards in `src/rewards.ts`, run by `signOff` and `evaluate`: First Step, First Card,
+- [X] T010 Add awards in `src/rewards.ts`, run by `signOff` and `evaluate`: First Step, First Card,
   Two Teams (a card on two teams), Four-Week Streak; each only once
-- [ ] T011 Create `src/seed.ts`. `src/server.ts` runs it after it starts listening, when the tables
+- [X] T011 Create `src/seed.ts`. `src/server.ts` runs it after it starts listening, when the tables
   are empty, in one transaction so a failed run retries next start; log failures without names. Using
   `signOff` and `openReward`, create published paths: all five tiers for Camera 3 Operator with
   checkpoints, bronze paths for Production Audio and one Celebration Kids position, and one "Yearly

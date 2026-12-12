@@ -61,7 +61,9 @@ specs/001-serve-ready/
 
 ```text
 src/
-├── server.ts, app.ts        # start-up, route wiring, sign-in cookie
+├── server.ts, app.ts        # start-up, route wiring
+├── auth.ts                  # sign-in cookie, requireUser, requireLeaderOf
+├── demo.ts                  # ids of the demo people, teams and positions
 ├── db.ts, schema.ts         # tables (replaces the guestbook)
 ├── pco.ts                   # from PCO init, plus directory.ts for cached lookups
 ├── directory.ts             # people, teams, positions, leaders

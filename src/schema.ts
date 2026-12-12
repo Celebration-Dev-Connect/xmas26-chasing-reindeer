@@ -1,12 +1,131 @@
-// Your tables. Add columns or new tables here, then add a matching CREATE TABLE in db.ts.
+// Training data only. People, teams and positions come from Planning Center, so their ids are
+// stored as text. Each table here needs a matching CREATE TABLE in db.ts, and a change means
+// bumping SCHEMA_VERSION there. Meaning of each table: specs/001-serve-ready/data-model.md
 
-import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
 
-export const entries = pgTable("entries", {
+export type Category = "orientation" | "shadowing" | "skill" | "safety" | "milestone";
+export type Extra = { kind: "frame" | "sticker" | "note"; name: string };
+
+const time = (name: string) => timestamp(name, { withTimezone: true });
+
+export const paths = pgTable("paths", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  message: text("message").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  positionId: text("position_id").notNull(),
+  teamId: text("team_id").notNull(),
+  tier: integer("tier").notNull(), // 1 Bronze … 5 Diamond
+  publishedAt: time("published_at"), // null while a draft
+  archived: boolean("archived").notNull().default(false),
 });
 
-export type Entry = typeof entries.$inferSelect;
+export const steps = pgTable("steps", {
+  id: serial("id").primaryKey(),
+  ownerTeamId: text("owner_team_id").notNull(),
+  title: text("title").notNull(),
+  category: text("category").$type<Category>().notNull(),
+  instructions: text("instructions").notNull().default(""),
+  validMonths: integer("valid_months"),
+  archived: boolean("archived").notNull().default(false),
+});
+
+export const pathSteps = pgTable(
+  "path_steps",
+  {
+    pathId: integer("path_id").notNull(),
+    stepId: integer("step_id").notNull(),
+    position: integer("position").notNull(),
+    checkpoint: boolean("checkpoint").notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.pathId, t.stepId] })],
+);
+
+export const assignments = pgTable(
+  "assignments",
+  { personId: text("person_id").notNull(), pathId: integer("path_id").notNull(), assignedBy: text("assigned_by").notNull() },
+  (t) => [primaryKey({ columns: [t.personId, t.pathId] })],
+);
+
+export const stepOrder = pgTable(
+  "step_order",
+  {
+    personId: text("person_id").notNull(),
+    pathId: integer("path_id").notNull(),
+    stepId: integer("step_id").notNull(),
+    position: integer("position").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.pathId, t.stepId] })],
+);
+
+export const completions = pgTable(
+  "completions",
+  {
+    personId: text("person_id").notNull(),
+    stepId: integer("step_id").notNull(),
+    signedBy: text("signed_by").notNull(),
+    signedTeamId: text("signed_team_id").notNull(),
+    signedAt: time("signed_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.stepId] })],
+);
+
+export const cards = pgTable(
+  "cards",
+  {
+    personId: text("person_id").notNull(),
+    positionId: text("position_id").notNull(),
+    tier: integer("tier").notNull(),
+    awardedAt: time("awarded_at").notNull(),
+    rewardId: integer("reward_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.positionId, t.tier] })],
+);
+
+export const checkpoints = pgTable(
+  "checkpoints",
+  {
+    personId: text("person_id").notNull(),
+    pathId: integer("path_id").notNull(),
+    stepId: integer("step_id").notNull(),
+    rewardId: integer("reward_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.pathId, t.stepId] })],
+);
+
+export const cardSettings = pgTable(
+  "card_settings",
+  {
+    personId: text("person_id").notNull(),
+    positionId: text("position_id").notNull(),
+    shareToken: text("share_token"),
+    frame: text("frame"),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.positionId] })],
+);
+
+export const xpEvents = pgTable("xp_events", {
+  id: serial("id").primaryKey(),
+  personId: text("person_id").notNull(),
+  amount: integer("amount").notNull(),
+  sourceKey: text("source_key").notNull().unique(),
+  rewardId: integer("reward_id").notNull(),
+});
+
+export const rewards = pgTable("rewards", {
+  id: serial("id").primaryKey(),
+  personId: text("person_id").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+  openedAt: time("opened_at"), // null while sealed
+  extra: jsonb("extra").$type<Extra>(),
+});
+
+export const awards = pgTable(
+  "awards",
+  { personId: text("person_id").notNull(), kind: text("kind").notNull(), rewardId: integer("reward_id").notNull() },
+  (t) => [primaryKey({ columns: [t.personId, t.kind] })],
+);
+
+export const checkins = pgTable(
+  "checkins",
+  { personId: text("person_id").notNull(), week: text("week").notNull() }, // week: the Monday, YYYY-MM-DD
+  (t) => [primaryKey({ columns: [t.personId, t.week] })],
+);

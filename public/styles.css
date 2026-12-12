@@ -1,0 +1,151 @@
+/* Base styles, phone first. Card tiers and animations arrive with the card screens. */
+
+:root {
+  --night: #101a33;
+  --panel: #1b2848;
+  --line: #31426e;
+  --snow: #f7f3e8;
+  --muted: #aab4d0;
+  --gold: #f6c945;
+  --berry: #e5586b;
+  --radius: 0.9rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(120% 70% at 50% -10%, #26386a 0%, var(--night) 60%) fixed var(--night);
+  color: var(--snow);
+  font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  color: var(--snow);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.brand em {
+  color: var(--gold);
+  font-style: normal;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted);
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  line-height: 1.15;
+  margin: 0 0 0.75rem;
+  text-wrap: balance;
+}
+
+a {
+  color: var(--gold);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.alert {
+  border-color: var(--berry);
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+input,
+button,
+.button {
+  font: inherit;
+  border-radius: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.6rem 1rem;
+}
+
+input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--night);
+  color: var(--snow);
+  margin-bottom: 0.6rem;
+}
+
+button,
+.button {
+  display: inline-block;
+  border: 0;
+  background: var(--gold);
+  color: var(--night);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--snow);
+  border: 1px solid var(--line);
+  min-height: 2.4rem;
+  padding: 0.3rem 0.8rem;
+}
+
+button.choice {
+  width: 100%;
+  display: block;
+  text-align: left;
+  background: transparent;
+  color: var(--snow);
+  border: 1px solid var(--line);
+  margin-top: 0.5rem;
+}
+
+button.choice span {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
