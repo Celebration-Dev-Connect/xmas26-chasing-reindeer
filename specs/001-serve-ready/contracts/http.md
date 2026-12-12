@@ -19,7 +19,7 @@ action returns 403; an unknown id returns 404.
 | `GET /me` | Teams, card collection, XP, level, awards, collected extras, waiting rewards |
 | `GET /me/positions/:positionId` | Steps by tier, next step, checkpoints |
 | `POST /me/rewards/:id/open` | Open a sealed reward; returns JSON `{xp, levelUp, checkpoints, cards, awards, extra}` |
-| `POST /me/check-in` | Once a week; a repeat changes nothing |
+| `POST /me/check-in` | `kind` is `served` (default) or `attended`; each once a week, a repeat changes nothing |
 | `POST /me/cards/:positionId/share` | `on=true` or `false` |
 | `POST /me/cards/:positionId/frame` | `frame=` a collected frame, or `none`; 403 if not collected |
 

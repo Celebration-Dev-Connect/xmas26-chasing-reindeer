@@ -15,7 +15,8 @@ export function notFound(res: Response): void {
 // The message is looked up, never taken from the address, so a link can't put words on the page.
 const NOTES: Record<string, string> = {
   checked: "Checked in. A reward is waiting.",
-  "already-checked": "You've already checked in this week.",
+  "already-checked": "You've already checked that in this week.",
+  snowflake: "You earned this month's snowflake! A reward is waiting too.",
   signed: "Signed off. A reward is waiting for them.",
   unchanged: "That step was already signed off.",
   undone: "Sign-off undone.",

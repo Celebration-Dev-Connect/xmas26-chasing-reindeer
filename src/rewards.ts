@@ -8,6 +8,7 @@ import {
   assignments, awards, cards, cardSettings, checkins, checkpoints, completions, paths, pathSteps, rewards, stepOrder,
   steps, xpEvents, type Category, type Extra,
 } from "./schema.ts";
+import { longestStreak, snowflakes, weekOf } from "./rhythm.ts";
 
 export const CATEGORY_XP: Record<Category, number> = {
   orientation: 10,
@@ -88,39 +89,6 @@ export function drawExtra(random: () => number = Math.random): Extra | null {
   const pick = (names: string[]) => names[Math.floor(random() * names.length)]!;
   const kind = pick(["frame", "sticker", "note"]) as Extra["kind"];
   return { kind, name: pick({ frame: FRAMES, sticker: STICKERS, note: NOTES }[kind]) };
-}
-
-/** The longest run of consecutive check-in weeks. Weeks are their Mondays, as YYYY-MM-DD. */
-export function longestStreak(weeks: string[]): number {
-  const sorted = [...new Set(weeks)].sort();
-  let best = 0;
-  let run = 0;
-  sorted.forEach((week, i) => {
-    const follows = i > 0 && Date.parse(week) - Date.parse(sorted[i - 1]!) === 7 * 24 * 60 * 60 * 1000;
-    run = follows ? run + 1 : 1;
-    best = Math.max(best, run);
-  });
-  return best;
-}
-
-/** The Monday (YYYY-MM-DD) of the Monday–Sunday week a moment falls in, on Edmonton's calendar. */
-export function weekOf(date: Date): string {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Edmonton", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(date);
-  const day = new Date(`${today}T00:00:00Z`);
-  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
-  return day.toISOString().slice(0, 10);
-}
-
-/** Consecutive weeks up to now. This week not being checked in yet doesn't break it. */
-export function currentStreak(weeks: string[], thisWeek: string): number {
-  const have = new Set(weeks);
-  const back = (week: string) => new Date(Date.parse(week) - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  let week = have.has(thisWeek) ? thisWeek : back(thisWeek);
-  let streak = 0;
-  for (; have.has(week); week = back(week)) streak++;
-  return streak;
 }
 
 /**
@@ -424,16 +392,34 @@ async function tidyUp(tx: Db, personId: string) {
   }
 }
 
-/** "I served this week." Counts once per week; a repeat returns nothing. */
-export async function checkIn(ctx: RewardsContext, personId: string): Promise<{ rewardId?: number }> {
+export type CheckInKind = "served" | "attended";
+
+/**
+ * "I served" or "I was in a service". Each counts once a week and earns the same, and both in one week
+ * is fine. `snowflake` says this one completed the month's pair.
+ */
+export async function checkIn(
+  ctx: RewardsContext, personId: string, kind: CheckInKind = "served",
+): Promise<{ rewardId?: number; snowflake?: boolean }> {
   const week = weekOf(ctx.now?.() ?? new Date());
   return forPerson(ctx.db, personId, async (tx) => {
-    const added = await tx.insert(checkins).values({ personId, week }).onConflictDoNothing().returning();
-    if (!added.length) return {};
+    const before = await tx.select().from(checkins).where(eq(checkins.personId, personId));
+    const already = before.find((c) => c.week === week);
+    if (already?.[kind]) return {};
+    const mark = { served: kind === "served", attended: kind === "attended" };
+    if (already) {
+      await tx.update(checkins).set({ [kind]: true })
+        .where(and(eq(checkins.personId, personId), eq(checkins.week, week)));
+    } else {
+      await tx.insert(checkins).values({ personId, week, ...mark });
+    }
+    const after = await tx.select().from(checkins).where(eq(checkins.personId, personId));
+
     const bucket = rewardBucket(ctx, tx, personId);
-    await addXp(tx, bucket, personId, CHECK_IN_XP, `checkin:${personId}:${week}`);
+    const source = kind === "served" ? "checkin" : "attend";
+    await addXp(tx, bucket, personId, CHECK_IN_XP, `${source}:${personId}:${week}`);
     await grantAwards(tx, personId, bucket);
-    return { rewardId: bucket.id };
+    return { rewardId: bucket.id, snowflake: snowflakes(after).length > snowflakes(before).length };
   });
 }
 
@@ -488,3 +474,5 @@ export async function openReward(ctx: RewardsContext, personId: string, rewardId
     };
   });
 }
+
+export { currentStreak, longestStreak, weekOf } from "./rhythm.ts";

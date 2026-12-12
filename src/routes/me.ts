@@ -55,9 +55,10 @@ export function meRoutes(ctx: RewardsContext): Router {
     });
   });
 
-  router.post("/me/check-in", signedIn, async (_req, res) => {
-    const { rewardId } = await checkIn(ctx, currentPerson(res).id);
-    res.redirect(303, `/me?note=${rewardId ? "checked" : "already-checked"}`);
+  router.post("/me/check-in", signedIn, async (req, res) => {
+    const kind = req.body?.kind === "attended" ? "attended" : "served";
+    const { rewardId, snowflake } = await checkIn(ctx, currentPerson(res).id, kind);
+    res.redirect(303, `/me?note=${snowflake ? "snowflake" : rewardId ? "checked" : "already-checked"}`);
   });
 
   async function saveCard(personId: string, positionId: string, set: { frame?: string | null; shareToken?: string | null }) {

@@ -60,19 +60,33 @@ function stack(deck) {
     count.setAttribute("aria-label", `${title}, ${top + 1} of ${total}`);
   }
 
-  /** The top card sweeps out to the side and tucks under (or, going back, comes round from under). */
+  /** How a card sits at a depth. Matches .deck.stacked .card-link in styles.css. */
+  const resting = (at) => ({
+    transform: `translateX(calc(${at} * var(--step))) rotate(${at * 4}deg) scale(${1 - at * 0.06})`,
+    filter: `brightness(${1 - at * 0.17})`,
+  });
+
+  /**
+   * Sends the top card to the bottom: it slides clear of the deck, drops behind it and tucks in
+   * underneath. Going back plays the same move in reverse, drawing the card out from the bottom.
+   */
   function sweep(card, way, from, forward) {
     if (calm) return;
     const over = total + 1;
-    const [first, last] = forward ? [over, 0] : [0, over];
+    const clear = way > 0 ? 150 : -112; // further to the right, where the other cards fan out
+    const out = { transform: `translate(${clear}%, 4%) rotate(${way * 14}deg) scale(0.96)`, filter: "brightness(1)" };
+    const under = { transform: `translate(${clear * 0.9}%, 11%) rotate(${way * 9}deg) scale(0.84)`, filter: "brightness(0.55)" };
+    const bottom = resting(Math.min(total - 1, BEHIND));
     card.animate(
       [
-        { translate: `${from}px 0`, rotate: `${from / 22}deg`, zIndex: first },
-        { zIndex: first, offset: 0.49 },
-        { translate: `${way * 108}% -6%`, rotate: `${way * 16}deg`, zIndex: last, offset: 0.5 },
-        { translate: "0 0", rotate: "0deg", zIndex: last },
+        { ...resting(0), translate: `${from}px 0`, rotate: `${from / 22}deg`, zIndex: over, opacity: 1 },
+        { ...out, translate: "0 0", rotate: "0deg", zIndex: over, opacity: 1, offset: 0.4 },
+        { zIndex: over, offset: 0.48 },
+        { zIndex: 1, offset: 0.49 }, // it's clear of the others here, so the swap doesn't show
+        { ...under, zIndex: 1, opacity: 1, offset: 0.58 },
+        { ...bottom, translate: "0 0", rotate: "0deg", zIndex: 1, opacity: 1 },
       ],
-      { duration: 520, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" },
+      { duration: 850, easing: "cubic-bezier(0.45, 0.05, 0.35, 1)", direction: forward ? "normal" : "reverse" },
     );
   }
 

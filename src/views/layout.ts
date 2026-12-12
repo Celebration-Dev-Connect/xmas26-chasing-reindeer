@@ -33,6 +33,7 @@ export function layout({ title, body, viewer, active, notice, wide }: Page): str
     <script src="/reveal.js" defer></script>
     <script src="/card.js" type="module"></script>
     <script src="/deck.js" type="module"></script>
+    <script src="/snow.js" type="module"></script>
   </head>
   <body>
     <header class="top">

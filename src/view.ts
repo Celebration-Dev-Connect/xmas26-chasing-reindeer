@@ -3,10 +3,11 @@
 
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { Db } from "./db.ts";
+import { currentStreak, monthName, monthOf, monthSoFar, snowflakes, streakAtRisk, weekOf } from "./rhythm.ts";
 import { positionSets, type PositionSet } from "./sets.ts";
 import { fullName, type Directory, type Person, type Position, type Team } from "./directory.ts";
 import {
-  AWARDS, currentStreak, evaluate, levelFor, levelStart, openedXp, orderedSteps, personPaths, stepStatus, weekOf,
+  AWARDS, evaluate, levelFor, levelStart, openedXp, orderedSteps, personPaths, stepStatus,
   type AwardKind, type RewardsContext, type StepStatus,
 } from "./rewards.ts";
 import {
@@ -56,7 +57,12 @@ export type PersonView = {
   extras: Extra[];
   checkpoints: Set<string>;
   streak: number;
-  checkedIn: boolean;
+  /** Which of this week's two check-ins are done. */
+  week: { served: boolean; attended: boolean };
+  streakAtRisk: boolean;
+  month: { name: string; served: boolean; attended: boolean };
+  /** Months that earned a snowflake, like "November 2026", newest first. */
+  snowflakes: string[];
 };
 
 const isDone = (status: StepStatus) => status === "done" || status === "expiring";
@@ -189,7 +195,11 @@ export async function personView(ctx: RewardsContext, person: Person): Promise<P
   const openedIds = new Set(opened.map((r) => r.id));
   const myAwards = await db.select().from(awards).where(eq(awards.personId, person.id));
   const reached = await db.select().from(checkpoints).where(eq(checkpoints.personId, person.id));
-  const weeks = (await db.select().from(checkins).where(eq(checkins.personId, person.id))).map((c) => c.week);
+  const mineByWeek = await db.select().from(checkins).where(eq(checkins.personId, person.id));
+  const weeks = mineByWeek.map((c) => c.week);
+  const thisWeek = weekOf(now);
+  const thisMonth = monthOf(thisWeek);
+  const today = mineByWeek.find((c) => c.week === thisWeek);
 
   const xp = await openedXp(db, person.id);
   const level = levelFor(xp);
@@ -209,8 +219,11 @@ export async function personView(ctx: RewardsContext, person: Person): Promise<P
     awards: myAwards.filter((a) => openedIds.has(a.rewardId)).map((a) => AWARDS[a.kind as AwardKind]),
     extras: opened.flatMap((r) => (r.extra ? [r.extra] : [])),
     checkpoints: new Set(reached.filter((c) => openedIds.has(c.rewardId)).map((c) => `${c.pathId}:${c.stepId}`)),
-    streak: currentStreak(weeks, weekOf(now)),
-    checkedIn: weeks.includes(weekOf(now)),
+    streak: currentStreak(weeks, thisWeek),
+    week: { served: Boolean(today?.served), attended: Boolean(today?.attended) },
+    streakAtRisk: streakAtRisk(weeks, thisWeek),
+    month: { name: monthName(thisMonth), ...monthSoFar(mineByWeek, thisMonth) },
+    snowflakes: snowflakes(mineByWeek).reverse().map((m) => `${monthName(m)} ${m.slice(0, 4)}`),
   };
 }
 

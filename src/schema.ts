@@ -126,7 +126,12 @@ export const awards = pgTable(
 
 export const checkins = pgTable(
   "checkins",
-  { personId: text("person_id").notNull(), week: text("week").notNull() }, // week: the Monday, YYYY-MM-DD
+  {
+    personId: text("person_id").notNull(),
+    week: text("week").notNull(), // the Monday, YYYY-MM-DD
+    served: boolean("served").notNull().default(true),
+    attended: boolean("attended").notNull().default(false), // sat in a service
+  },
   (t) => [primaryKey({ columns: [t.personId, t.week] })],
 );
 

@@ -27,11 +27,36 @@ function gift(view: PersonView): string {
 }
 
 function checkInPanel(view: PersonView): string {
-  const streak = view.streak ? `${view.streak}-week streak` : "Start a streak";
-  return `<section class="panel row">
-    <div><h2>Served this week?</h2><p class="muted">${streak}</p></div>
-    ${view.checkedIn ? `<p class="stamp">Checked in</p>` : button("/me/check-in", "I served")}
+  const streak = !view.streak
+    ? "Start a streak. One week off won't break it."
+    : view.streakAtRisk
+      ? `${view.streak}-week streak. Check in this week to keep it.`
+      : `${view.streak}-week streak. One week off won't break it.`;
+  const choice = (kind: "served" | "attended", label: string, done: string) =>
+    view.week[kind] ? `<p class="stamp">✓ ${done}</p>` : button("/me/check-in", label, { kind });
+  const { name, served, attended } = view.month;
+  const month = served && attended
+    ? `${name}'s snowflake is yours.`
+    : served
+      ? `${name}'s snowflake: you've served. Sit in one service to earn it.`
+      : attended
+        ? `${name}'s snowflake: you've sat in. Serve once to earn it.`
+        : `${name}'s snowflake: serve once and sit in once.`;
+  return `<section class="panel rhythm">
+    <h2>This week</h2>
+    <p class="muted">${streak}</p>
+    <div class="actions">
+      ${choice("served", "I served", "Served")}
+      ${choice("attended", "I was in a service", "In a service")}
+    </div>
+    <p class="muted small">${month}</p>
   </section>`;
+}
+
+function snowflakeShelf(view: PersonView): string {
+  return view.snowflakes.length
+    ? `<ul class="badges flakes">${view.snowflakes.map((m) => `<li>❄ ${escapeHtml(m)}</li>`).join("")}</ul>`
+    : `<p class="muted">Serve one Sunday and sit in one in the same month to earn your first.</p>`;
 }
 
 export function mePage(view: PersonView, viewer: Viewer, notice?: string): string {
@@ -82,6 +107,8 @@ export function mePage(view: PersonView, viewer: Viewer, notice?: string): strin
         </div>
         <div class="home-more">
           ${checkInPanel(view)}
+          <h2>Snowflakes</h2>
+          ${snowflakeShelf(view)}
           <h2>Awards</h2>
           ${awards}
           <h2>Collected</h2>

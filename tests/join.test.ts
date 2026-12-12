@@ -66,6 +66,19 @@ describe("someone who joins the demo", () => {
   });
 });
 
+describe("serve one, sit one", () => {
+  it("takes both check-ins in a week and awards the month's snowflake", async () => {
+    const id = await join("Sunny", graphics1);
+    const check = (kind: string) => as(id).post("/me/check-in", { kind });
+    expect((await check("served")).headers.location).toContain("note=checked");
+    expect((await check("attended")).headers.location).toContain("note=snowflake");
+    expect((await check("attended")).headers.location).toContain("note=already-checked");
+    const page = (await as(id).get("/me")).text;
+    expect(page).toContain("snowflake is yours");
+    expect(page).toContain("❄ ");
+  });
+});
+
 describe("the Production Graphics lead", () => {
   it("sees and changes only the Graphics positions", async () => {
     const page = (await as(graphicsLead).get("/lead")).text;

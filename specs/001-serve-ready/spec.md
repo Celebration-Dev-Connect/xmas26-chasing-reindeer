@@ -171,20 +171,26 @@ Needs Refresher.
 
 ---
 
-### User Story 6 - Weekly serving check-in (Priority: P1)
+### User Story 6 - Serve one, sit one (Priority: P1)
 
-A volunteer taps once a week to say they served, earning a sealed reward with a little XP and
-building a streak that unlocks awards. It is part of the first demo.
+Each week a volunteer says they served, sat in a service, or both. Either keeps their streak going,
+and a month with both earns a snowflake. The church wants people in services, not serving every Sunday.
+(Changed after the first build, which counted serving only.)
 
-**Why this priority**: It gives volunteers a reason to return when there is no new training.
+**Why this priority**: It gives volunteers a reason to return, without rewarding burnout.
 
-**Independent Test**: Check in twice in one week and confirm only one counts.
+**Independent Test**: Check in as served and as in a service in one month and get its snowflake.
 
 **Acceptance Scenarios**:
 
-1. **Given** no check-in this week, **When** the volunteer checks in, **Then** they get a sealed reward with
-   preset XP, possibly a cosmetic extra, and their streak grows.
-2. **Given** a check-in already this week, **When** they try again, **Then** no more XP is given.
+1. **Given** no such check-in this week, **When** the volunteer taps either one, **Then** they get a sealed
+   reward with preset XP and possibly a cosmetic extra.
+2. **Given** that check-in already this week, **When** they try again, **Then** no more XP is given.
+3. **Given** a streak, **When** one week has no check-in, **Then** the streak survives; two in a row end it.
+4. **Given** one served and one service in a month, **Then** that month's snowflake is theirs for good.
+5. Leads see nothing about who sat in a service.
+
+---
 
 ### Edge Cases
 
@@ -278,14 +284,15 @@ building a streak that unlocks awards. It is part of the first demo.
   that path's tier; a higher tier upgrades the same card.
 - **FR-017**: People MUST level up at preset XP totals and see their progress to the next level.
 - **FR-018**: System MUST grant preset awards for milestones such as first step, first card, earning a
-  card on two teams and a 4-week check-in streak.
+  card on two teams and a 4-week check-in streak (one week off allowed).
 - **FR-019**: System MUST hold new XP, cards and awards as sealed rewards until the volunteer opens
   them, then celebrate level-ups, checkpoints, new cards and card upgrades visibly. Sign-off status
   and any tier it completes are visible to leaders immediately, whether or not the reward has been
   opened. A sealed card MUST NOT appear in the volunteer's collection or on a public link.
 - **FR-020**: System MUST NOT show leaderboards or any ranking that compares people.
-- **FR-021**: Volunteers MUST be able to check in at most once per week, earning a sealed reward with 5 XP
-  and possibly a cosmetic extra. A missed week resets the streak but removes nothing earned.
+- **FR-021**: Volunteers MUST be able to check in as served and as in a service, each at most once per week,
+  each earning a sealed reward with 5 XP and possibly a cosmetic extra. Two weeks in a row with neither
+  end the streak; a single one does not. A month with both earns a snowflake. Nothing earned is removed.
 - **FR-022**: A sealed reward MAY also hold a random cosmetic extra (shiny card style, sticker or
   encouraging note). Extras MUST NOT change XP, card tier or position status. Volunteers MUST be
   able to see the extras they have collected and put a collected frame on a card.
@@ -305,7 +312,7 @@ building a streak that unlocks awards. It is part of the first demo.
 - **Award**: Recognition for reaching a milestone.
 - **Sealed Reward**: Earned XP, cards and awards waiting for the volunteer to open them.
 - **Cosmetic Extra**: A random collectible with no effect on XP or status.
-- **Check-in**: A person's weekly "I served".
+- **Check-in**: A person's week: served, sat in a service, or both.
 
 ## Success Criteria *(mandatory)*
 

@@ -23,7 +23,7 @@ each, one lead (Zoe), and volunteers from brand new to several Diamond cards. Se
 2. Sign off Ava's last Bronze step.
 3. Sign in as Ava (private window). Both cards show "In training"; open the waiting rewards and
    expect XP, awards and two Bronze cards.
-4. Check in; a second try the same week gives nothing. If an extra is a frame, put it on the card.
+4. Check in as served and as in a service; each counts once a week, and both earn the month's snowflake. If an extra is a frame, put it on the card.
 5. Share the card; open the link signed out; turn sharing off and expect 404.
 6. Sign in as Rachel: seven Diamond cards and the Diamond Camera Team set. As Lydia: a Gold card with progress toward Emerald.
 7. As Zoe, look up Kenji Patel: Needs Refresher. Sign the safety step again and it returns to Ready.

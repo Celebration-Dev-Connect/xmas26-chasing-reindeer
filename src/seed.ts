@@ -10,8 +10,10 @@ import {
   addMonths, CATEGORY_XP, checkIn, evaluate, openReward, signOff, type RewardsContext,
 } from "./rewards.ts";
 import {
+  checkins,
   assignments, cards, cardSettings, completions, paths, pathSteps, rewards, steps, xpEvents, type Category, type Extra,
 } from "./schema.ts";
+import { monthOf, weekOf } from "./rhythm.ts";
 
 type NewStep = { title: string; category: Category; instructions: string; owner?: string; validMonths?: number };
 /** A new step or the id of a shared one, optionally marked as a checkpoint. */
@@ -332,6 +334,25 @@ async function addMultiTeamExample(ctx: RewardsContext, today: Date) {
   await loadHistory(ctx, all, { personId: DEMO_PEOPLE.multiTeam, positions }, today);
 }
 
+/**
+ * A few sample people also sat in a service in earlier months, so there are snowflakes to see. This
+ * month is left for them to complete.
+ */
+async function addSatInWeeks(db: Db, today: Date) {
+  const thisMonth = monthOf(weekOf(today));
+  for (const personId of [DEMO_PEOPLE.veteran, DEMO_PEOPLE.multiTeam, DEMO_PEOPLE.midway]) {
+    const mine = await db.select().from(checkins).where(eq(checkins.personId, personId)).orderBy(asc(checkins.week));
+    const done = new Set<string>();
+    for (const { week } of mine) {
+      const month = monthOf(week);
+      if (month >= thisMonth || done.has(month)) continue;
+      done.add(month);
+      await db.update(checkins).set({ attended: true })
+        .where(and(eq(checkins.personId, personId), eq(checkins.week, week)));
+    }
+  }
+}
+
 /** Everything a brand new database starts with. */
 async function loadSamples(inTx: Db, directory: Directory, today: Date) {
   const all = await createPaths(inTx);
@@ -399,6 +420,7 @@ export async function seedIfEmpty({ db, directory }: { db: Db; directory: Direct
     });
     await runOnce(inTx, "sample-camera-set", () => completeCameraSet(ctx, today));
     await runOnce(inTx, "sample-multi-team", () => addMultiTeamExample(ctx, today));
+    await runOnce(inTx, "sample-rhythm", () => addSatInWeeks(inTx, today));
   });
   return filled;
 }

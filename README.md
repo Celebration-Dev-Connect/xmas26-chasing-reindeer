@@ -18,7 +18,8 @@ other's training, and a leader on a Sunday morning can't tell what a volunteer i
 - **Every position is a collectible card:** Bronze → Silver → Gold → Emerald → Diamond. Earn the
   right to say "I am a Diamond Camera 3 Operator".
 - **Sealed rewards** to open, with XP, awards and the occasional cosmetic surprise.
-- **A weekly serving check-in** and streaks. No leaderboards.
+- **Serve one, sit one:** check in that you served or sat in a service. A streak survives one week off,
+  and a month with both earns a snowflake to keep. No leaderboards.
 
 Built for Team Leads on every serving team (production, kids, hospitality, parking…) and for new and
 existing volunteers. Planning Center stays the source of people and teams; this only tracks training.
@@ -35,6 +36,7 @@ Run `./launchpad dev` (or open your live link), then pick a demo person on the s
 1. **Ava** (just starting): open the waiting reward.
 2. **Zoe** (Production lead): My team → Ava's Camera 3 → **Sign off** the last Bronze step.
 3. **Ava** again: open the reward for that Bronze card, tap **I served**, and share the card.
+   (On **Rachel**, tap **I was in a service** to finish this month's snowflake.)
 4. **Emma** (four teams): cards from Production, Celebration Kids, Cafe and Ushers.
 5. **Rachel** (veteran): seven Diamond cards and the Diamond Production Camera Team set. **Lydia** (part way): a Gold card and progress bars.
 6. **Zoe**: Look up → "Kenji Patel". Yearly safety has expired: **Sign again** and they're Ready.

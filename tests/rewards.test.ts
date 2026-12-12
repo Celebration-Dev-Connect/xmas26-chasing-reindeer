@@ -5,6 +5,7 @@ import {
   addMonths, checkIn, currentStreak, evaluate, levelFor, longestStreak, openedXp, openReward, RuleError, signOff,
   stepStatus, undo, weekOf, type RewardsContext,
 } from "../src/rewards.ts";
+import { snowflakes, streakAtRisk } from "../src/rhythm.ts";
 import * as schema from "../src/schema.ts";
 import { fakeDirectory, FAKE_PEOPLE, FAKE_POSITIONS, FAKE_TEAMS } from "./fake-directory.ts";
 import { rankFor } from "../src/views/level.ts";
@@ -82,8 +83,23 @@ describe("small rules", () => {
     expect([0, 49, 50, 150, 299, 300].map(levelFor)).toEqual([1, 1, 2, 3, 3, 4]);
   });
 
-  it("counts consecutive check-in weeks", () => {
-    expect(longestStreak(["2026-11-02", "2026-11-09", "2026-11-23", "2026-11-30", "2026-12-07"])).toBe(3);
+  it("lets a streak survive one week off, but not two in a row", () => {
+    const weeks = ["2026-11-02", "2026-11-09", "2026-11-23", "2026-11-30", "2026-12-21"];
+    expect(longestStreak(weeks)).toBe(4); // 11-16 was off; 12-07 and 12-14 ended it
+    const run = weeks.slice(0, 4);
+    expect(currentStreak(run, "2026-12-07")).toBe(4); // this week isn't over
+    expect(currentStreak(run, "2026-12-14")).toBe(4); // one week off
+    expect(currentStreak(run, "2026-12-21")).toBe(0); // two
+    expect([streakAtRisk(run, "2026-12-07"), streakAtRisk(run, "2026-12-14")]).toEqual([false, true]);
+  });
+
+  it("gives a month its snowflake for one served and one sat in", () => {
+    const week = (day: string, served: boolean, attended: boolean) => ({ week: day, served, attended });
+    // The week of 30 November has its Sunday in December.
+    expect(snowflakes([week("2026-11-09", true, false), week("2026-11-30", false, true)])).toEqual([]);
+    expect(snowflakes([week("2026-11-09", true, false), week("2026-11-16", false, true)])).toEqual(["2026-11"]);
+    expect(snowflakes([week("2026-11-09", true, true)])).toEqual(["2026-11"]);
+    expect(snowflakes([week("2026-11-09", true, false), week("2026-11-16", true, false)])).toEqual([]);
   });
 });
 
@@ -283,5 +299,22 @@ describe("weekly check-in", () => {
     expect((await ctx.db.select().from(schema.awards)).map((x) => x.kind)).toEqual(["four-week-streak"]);
     expect(currentStreak(["2026-12-07", "2026-12-14"], "2026-12-21")).toBe(2); // this week is still open
     expect(currentStreak(["2026-12-07"], "2026-12-28")).toBe(0);
+  });
+
+  it("counts sitting in a service the same as serving, even in the same week", async () => {
+    const sit = (moment: string) => checkIn({ ...ctx, now: () => new Date(moment) }, volunteer, "attended");
+    expect(await on("2026-12-08T18:00:00Z")).toMatchObject({ snowflake: false });
+    expect(await sit("2026-12-09T18:00:00Z")).toMatchObject({ snowflake: true });
+    expect(await sit("2026-12-10T18:00:00Z")).toEqual({});
+    expect(await totalXp()).toBe(10);
+    expect(await ctx.db.select().from(schema.checkins)).toMatchObject([{ served: true, attended: true }]);
+  });
+
+  it("keeps building a streak from services alone", async () => {
+    for (const day of ["07", "21"]) {
+      await checkIn({ ...ctx, now: () => new Date(`2026-12-${day}T18:00:00Z`) }, volunteer, "attended");
+    }
+    const weeks = (await ctx.db.select().from(schema.checkins)).map((c) => c.week);
+    expect(currentStreak(weeks, "2026-12-21")).toBe(2);
   });
 });

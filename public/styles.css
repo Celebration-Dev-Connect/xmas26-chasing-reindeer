@@ -146,6 +146,54 @@ a {
   background: url("/favicon.svg") center / contain no-repeat;
 }
 
+/* ---------- Snow (snow.js) ---------- */
+
+/* Over the backdrop, under everything on the page. */
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.snow-toggle {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.snow-toggle[aria-pressed="false"] {
+  opacity: 0.45;
+}
+
+/* One line even on a small phone: a long name is what gives way. */
+.top {
+  flex-wrap: nowrap;
+}
+
+.brand,
+.account button,
+.snow-toggle {
+  flex: none;
+  white-space: nowrap;
+}
+
+.account,
+.account span {
+  min-width: 0;
+}
+
+.account span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .account {
   display: flex;
   align-items: center;
@@ -730,6 +778,18 @@ summary {
 .stamp {
   color: var(--hex);
   font-weight: 800;
+}
+
+.rhythm .actions {
+  align-items: center;
+}
+
+.badges.flakes li::before {
+  content: none; /* the snowflake is its own mark */
+}
+
+.rhythm .stamp {
+  margin: 0;
 }
 
 .badges,
@@ -2108,7 +2168,7 @@ main.wide {
   transform-origin: 50% 90%;
   transform: translateX(calc(var(--at) * var(--step))) rotate(calc(var(--at) * 4deg)) scale(calc(1 - var(--at) * 0.06));
   filter: brightness(calc(1 - var(--at) * 0.17));
-  transition: transform 0.45s cubic-bezier(0.2, 1.2, 0.4, 1), filter 0.3s, opacity 0.3s;
+  transition: transform 0.65s cubic-bezier(0.3, 1.1, 0.4, 1) 0.08s, filter 0.5s, opacity 0.5s;
 }
 
 .deck.stacked .card-link.buried {
