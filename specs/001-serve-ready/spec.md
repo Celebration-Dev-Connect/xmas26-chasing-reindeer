@@ -22,7 +22,7 @@ team, position, and the planned steps within that position."
 ### Session 2026-12-12
 
 - Q: What kind of game should Serve Ready feel like to a volunteer? → A: Collectible cards. Each
-  position earns a card that upgrades through tiers as the volunteer levels.
+  position earns a card that upgrades through tiers as the volunteer advances.
 - Q: When a lead signs off a step, how should the volunteer get their reward? → A: Rewards are XP
   and in-app achievements only, nothing physical. They wait sealed until the volunteer opens them.
 - Q: Should opening a sealed reward ever include a surprise? → A: Cosmetic only. XP is fixed, but a
@@ -45,6 +45,10 @@ team, position, and the planned steps within that position."
   should be able to brag with a title such as "Diamond Camera 3 Operator".
 - Q: Must a volunteer finish lower tiers before earning a higher one? → A: Yes. A tier is awarded only
   when every tier below it is complete; higher-tier steps can still be signed off early.
+- Q: What happens to a card when a required refresher expires? → A: The tier and title are kept, and
+  the card looks faded with a "refresh me" mark until renewed.
+- Q: Should a publicly shared card also look faded when its training has expired? → A: No. The public
+  card always looks normal.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -54,8 +58,8 @@ Emerald → Diamond.
 ### User Story 1 - See my training journey (Priority: P1)
 
 A volunteer signs in and sees their card collection: one card per position they are training for,
-with its tier (Bronze to Diamond), progress toward the next tier, the next step, and their XP,
-level and awards.
+with its tier (Bronze to Diamond) or marked "In training" before the first tier, progress toward
+the next tier, the next step, and their XP, level and awards.
 
 **Why this priority**: It is the heart of the product and the first thing that makes it feel like a
 game instead of a spreadsheet.
@@ -66,12 +70,13 @@ cards, next step, completed steps, XP, level and awards are visible.
 **Acceptance Scenarios**:
 
 1. **Given** a sealed reward with a cosmetic extra, **When** the volunteer opens it, **Then** the
-   extra is kept in their collection and their XP matches the step's preset amount.
+   extra is kept in their collection, where they can see it and use a collected frame on a card, and
+   their XP matches the step's preset amount.
 2. **Given** a volunteer with 3 of 8 steps signed off, **When** they sign in, **Then** they see the
-   3 completed steps, the next step highlighted, and their progress toward the next level.
+   3 completed steps, the next step highlighted, and their progress toward the next tier and XP level.
 3. **Given** a new volunteer with no path yet, **When** they sign in, **Then** they see their teams
-   from Planning Center and a friendly message that no training is available yet. Once their position has a bronze path, it
-   appears without any leader action.
+   from Planning Center and a friendly message that no training is available yet. Once their position has a published bronze path,
+   it appears without any leader action.
 4. **Given** a signed-in volunteer, **When** they browse the app, **Then** they cannot sign off steps
    and cannot see other people's training.
 5. **Given** a card the volunteer has shared, **When** someone opens its link without signing in,
@@ -114,7 +119,7 @@ readable at a glance.
 **Acceptance Scenarios**:
 
 1. **Given** a leader of any team, **When** they search part of a volunteer's name, **Then** they see
-   each position marked Ready, In Progress or Needs Refresher, with the level reached.
+   each position marked Ready, In Progress or Needs Refresher, with the tier reached.
 2. **Given** a leader viewing another team's volunteer, **When** they open a path, **Then** they can
    read it but cannot sign off its steps.
 
@@ -128,8 +133,8 @@ steps marked as checkpoints. Steps and paths can be reused from other teams.
 **Why this priority**: It ends the separate spreadsheets. Sample paths let the demo work before this
 is built, so it follows P1.
 
-**Independent Test**: Create a 5-step path for a position, reuse one step from another team, assign a
-volunteer and confirm the card appears for them.
+**Independent Test**: Create a 5-step path for a position, reuse one step from another team, publish it,
+assign a volunteer and confirm the card appears for them.
 
 **Acceptance Scenarios**:
 
@@ -142,6 +147,8 @@ volunteer and confirm the card appears for them.
    appears in another path, **Then** it already shows as complete and XP is not awarded twice.
 4. **Given** a path, **When** it is a bronze path, or a lead assigns a higher-tier path to
    a volunteer, **Then** it appears in that volunteer's collection.
+5. **Given** a path that is still a draft, **When** a volunteer opens their page, **Then** they do not
+   see it and nothing is awarded from it.
 
 ---
 
@@ -157,13 +164,14 @@ Needs Refresher.
 **Acceptance Scenarios**:
 
 1. **Given** a yearly step completed 13 months ago, **When** anyone permitted views it, **Then** it
-   shows as expired and the affected positions show Needs Refresher.
-2. **Given** an expired step, **When** a lead signs it off again, **Then** the position returns to
+   shows as expired, the affected positions show Needs Refresher and their cards look faded with a
+   "refresh me" mark.
+2. **Given** an expiring or expired step, **When** a lead signs it off again, **Then** the position returns to
    Ready and a smaller refresher reward is granted.
 
 ---
 
-### User Story 6 - Weekly serving check-in (Priority: P2)
+### User Story 6 - Weekly serving check-in (Priority: P1)
 
 A volunteer taps once a week to say they served, earning a sealed reward with a little XP and
 building a streak that unlocks awards. It is part of the first demo.
@@ -182,14 +190,15 @@ building a streak that unlocks awards. It is part of the first demo.
 
 - A lead edits a path that people are partway through: existing sign-offs are kept, new steps show as
   open, and cards already earned are not taken away.
-- A volunteer leaves a team in Planning Center: their training history stays.
+- A volunteer leaves a team in Planning Center: their training history and earned cards stay visible.
 - A person serves on several teams: XP and level are combined, progress is shown per position.
 - A lead is also a volunteer: they can view their own training but cannot sign off their own steps.
 - Planning Center is unavailable: previously loaded people and teams remain usable.
 - A step is postponed for one volunteer: it stays open and the path is unfinished until it is done.
 - Every Gold step is done but a Silver step is open: the card stays at Bronze until Silver is done,
   then upgrades through Silver to Gold.
-- A tier is added below or a step is added to a tier already earned: earned cards are kept.
+- A tier is added below or a step is added to a tier already earned: earned cards are kept, and
+  higher tiers are not blocked by it.
 - A sign-off is undone before its reward is opened: the sealed reward disappears.
 - Several rewards are waiting: the volunteer can open them one after another.
 - A refresher restores Ready status without removing earlier cards or XP.
@@ -213,9 +222,8 @@ building a streak that unlocks awards. It is part of the first demo.
 
 **Training paths**
 
-- **FR-007**: Team leaders MUST be able to create paths for a position, with a level (1 Bronze, 2 Silver, 3 Gold, 4 Emerald,
-  5 Diamond)
-  and an ordered list of steps, some marked as checkpoints.
+- **FR-007**: Team leaders MUST be able to create paths for a position, with a tier (Bronze, Silver, Gold,
+  Emerald or Diamond) and an ordered list of steps, some marked as checkpoints.
 - **FR-008**: Leaders MUST be able to copy any team's path. When adding another team's step, a leader
   MUST choose "use shared" (linked; edits appear in every path, and only the owning team's leaders
   can edit) or "make a copy" (independent and editable).
@@ -224,7 +232,7 @@ building a streak that unlocks awards. It is part of the first demo.
 - **FR-010**: Each step MUST have a title, a reward category, and optionally instructions and a
   validity period.
 - **FR-011**: Everyone holding a position MUST automatically receive its bronze path, including when a
-  bronze path is created after they joined. Leaders MUST assign Silver, Gold, Emerald and Diamond paths
+  bronze path is published after they joined. Leaders MUST assign Silver, Gold, Emerald and Diamond paths
   to volunteers on their team.
 
 **Sign-off and status**
@@ -235,14 +243,30 @@ building a streak that unlocks awards. It is part of the first demo.
   step to later, without changing the path for anyone else. Steps cannot be waived: a path is
   finished, and its card earned, only when every step is completed.
 - **FR-026**: Each card MUST show a title made of its tier and position, such as "Diamond Camera 3
-  Operator", including on shared cards.
+  Operator", including on shared cards. Before a position's first tier is earned and opened, it
+  MUST show a plain "In training" card with no tier, which cannot be shared.
 - **FR-027**: A tier MUST be awarded only when its own path and every lower-tier path defined for that
   position are complete. Higher-tier steps MAY be assigned and signed off early; the tier is awarded
-  as soon as the lower ones are finished.
+  as soon as the lower ones are finished. Silver and higher MUST also be assigned: completing their
+  steps without an assignment awards nothing until a leader assigns the tier. An expired step MUST NOT
+  count toward a tier or checkpoint not yet reached until it is renewed. A tier already earned counts
+  as complete when checking higher tiers, even if a step was since added to it or has expired.
+- **FR-028**: When any step behind a card has expired, the volunteer's card MUST keep its tier and
+  title and appear faded with a "refresh me" mark until the step is signed off again. The publicly shared card
+  MUST NOT show this and always looks normal.
+- **FR-029**: A checkpoint is reached when its step and every step before it, in that volunteer's
+  order, are complete. Reaching it is celebrated once and earns no extra XP.
+- **FR-030**: Sign-off MUST be made through one of the volunteer's paths. A completion MUST be undoable
+  only by leaders of the team that signed it off or of the step's owning team. Undoing a shared step
+  removes whatever depended on it on every team's paths.
+- **FR-031**: A new or copied path MUST be a draft, visible only to its team's leaders, until a leader
+  publishes it. Publishing needs at least one step. A draft or a path with no steps MUST NOT award
+  anything.
 - **FR-012**: Leaders MUST be able to sign off and undo a step, with who and when recorded.
 - **FR-013**: System MUST show each person's position status as Ready, In Progress or Needs
-  Refresher, with the highest level reached.
-- **FR-014**: System MUST flag steps expiring within 30 days and steps already expired.
+  Refresher, with the highest tier reached.
+- **FR-014**: System MUST flag steps expiring within 30 days and steps already expired, and
+  leaders MUST be able to renew either.
 
 **Rewards**
 
@@ -251,25 +275,27 @@ building a streak that unlocks awards. It is part of the first demo.
   A path has no minimum or maximum number of steps and no XP cap, so a longer path is worth more
   XP in total.
 - **FR-016**: Finishing a path MUST grant a preset XP bonus and the position's card at
-  that level's tier; a higher level upgrades the same card.
+  that path's tier; a higher tier upgrades the same card.
 - **FR-017**: People MUST level up at preset XP totals and see their progress to the next level.
-- **FR-018**: System MUST grant preset awards for milestones such as first step, first path, serving
-  on two teams and a 4-week check-in streak.
+- **FR-018**: System MUST grant preset awards for milestones such as first step, first card, earning a
+  card on two teams and a 4-week check-in streak.
 - **FR-019**: System MUST hold new XP, cards and awards as sealed rewards until the volunteer opens
   them, then celebrate level-ups, checkpoints, new cards and card upgrades visibly. Sign-off status
-  itself is visible to leaders immediately, whether or not the reward has been opened.
+  and any tier it completes are visible to leaders immediately, whether or not the reward has been
+  opened. A sealed card MUST NOT appear in the volunteer's collection or on a public link.
 - **FR-020**: System MUST NOT show leaderboards or any ranking that compares people.
 - **FR-021**: Volunteers MUST be able to check in at most once per week, earning a sealed reward with 5 XP
   and possibly a cosmetic extra. A missed week resets the streak but removes nothing earned.
 - **FR-022**: A sealed reward MAY also hold a random cosmetic extra (shiny card style, sticker or
-  encouraging note). Extras MUST NOT change XP, card tier or position status.
+  encouraging note). Extras MUST NOT change XP, card tier or position status. Volunteers MUST be
+  able to see the extras they have collected and put a collected frame on a card.
 
 ### Key Entities
 
 - **Person**: Someone from Planning Center; belongs to teams and may lead some of them.
 - **Team**: A serving team from Planning Center.
 - **Position**: A role within a team, such as Sound Booth.
-- **Training Path**: An ordered, levelled set of steps for one position, at one of five tiers.
+- **Training Path**: An ordered set of steps for one position, at one of five tiers.
 - **Step**: One item to learn or do; has a reward category, may be a checkpoint, may expire, is owned by
   one team, and may be shared between paths.
 - **Assignment**: A path given to a person.
@@ -303,8 +329,9 @@ building a streak that unlocks awards. It is part of the first demo.
 - Used mostly on phones, and also on laptops.
 - Reward categories, XP values, levels and awards are fixed presets; editing them in the app is out
   of scope.
-- A position has at most five levels and need not define all of them, each a separate path; lower tiers gate the award of
-  higher ones, not sign-off.
+- "Tier" is a card's rank (Bronze to Diamond); "level" is a person's XP level.
+- A position has at most five tiers and need not define all of them; each is a separate path. Lower
+  tiers gate the award of higher ones, not sign-off.
 - All rewards are in-app; there are no physical prizes.
 - Notifications (email, text, push), scheduling, attendance and writing back to Planning Center are
   out of scope.
