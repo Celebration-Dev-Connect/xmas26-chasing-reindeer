@@ -3,6 +3,7 @@
 
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { Db } from "./db.ts";
+import { positionSets, type PositionSet } from "./sets.ts";
 import { fullName, type Directory, type Person, type Position, type Team } from "./directory.ts";
 import {
   AWARDS, currentStreak, evaluate, levelFor, levelStart, openedXp, orderedSteps, personPaths, stepStatus, weekOf,
@@ -43,6 +44,7 @@ export type PersonView = {
   person: Person;
   teams: string[];
   cards: CardView[];
+  sets: PositionSet[];
   paths: PathView[];
   nextStep?: { positionId: string; positionName: string; tier: number; step: StepView };
   waiting: number[];
@@ -195,6 +197,8 @@ export async function personView(ctx: RewardsContext, person: Person): Promise<P
     person,
     teams: teams.filter((t) => t.memberIds.includes(person.id)).map((t) => t.name),
     cards: cardViews,
+    sets: positionSets([...position.values()], (id) => team.get(id)?.name ?? "",
+      new Map(cardViews.map((c) => [c.positionId, { tier: c.tier, lapsed: c.faded }]))),
     paths: pathViews,
     nextStep: nextStep && { ...nextStep, positionName: position.get(nextStep.positionId)?.name ?? "" },
     waiting: unopened.map((r) => r.id),

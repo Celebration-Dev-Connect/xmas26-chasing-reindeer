@@ -7,6 +7,7 @@ import {
 } from "../src/rewards.ts";
 import * as schema from "../src/schema.ts";
 import { fakeDirectory, FAKE_PEOPLE, FAKE_POSITIONS, FAKE_TEAMS } from "./fake-directory.ts";
+import { rankFor } from "../src/views/level.ts";
 
 const { volunteer, filmLead, productionLead } = FAKE_PEOPLE;
 const { camera3, audio } = FAKE_POSITIONS;
@@ -71,6 +72,10 @@ describe("small rules", () => {
 
   it("keeps month-end dates in the right month", () => {
     expect(addMonths(new Date("2026-01-31T00:00:00Z"), 1).toISOString()).toBe("2026-02-28T00:00:00.000Z");
+  });
+
+  it("changes rank every five levels, up to North Star", () => {
+    expect([1, 4, 5, 9, 10, 15, 20, 40].map(rankFor)).toEqual([0, 0, 1, 1, 2, 3, 4, 4]);
   });
 
   it("levels up at 50, 150 and 300 XP", () => {

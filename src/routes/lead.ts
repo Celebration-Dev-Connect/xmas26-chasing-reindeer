@@ -29,7 +29,22 @@ export function leadRoutes(ctx: RewardsContext): Router {
       const members: TeamSummary["members"] = [];
       for (const id of team.memberIds) {
         const person = await directory.person(id);
-        if (person) members.push({ person, positions: (await directory.positionsOf(id)).filter((p) => p.teamId === team.id) });
+        if (!person) continue;
+        const cells: TeamSummary["members"][number]["cells"] = new Map();
+        for (const status of await positionStatuses(ctx, id)) {
+          if (status.teamId !== team.id) continue;
+          const ahead = status.paths.filter((path) => path.tier > status.tier).sort((a, b) => a.tier - b.tier)[0];
+          cells.set(status.positionId, {
+            tier: status.tier,
+            status: status.status,
+            next: ahead && {
+              tier: ahead.tier,
+              done: ahead.steps.filter((s) => s.status === "done" || s.status === "expiring").length,
+              total: ahead.steps.length,
+            },
+          });
+        }
+        members.push({ person, cells, positions: (await directory.positionsOf(id)).filter((p) => p.teamId === team.id) });
       }
       summaries.push({
         team,

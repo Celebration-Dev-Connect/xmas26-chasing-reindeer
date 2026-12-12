@@ -1,6 +1,6 @@
 // Sample paths and progress for the demo. Loaded once, into empty tables.
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "./demo.ts";
 import type { Db } from "./db.ts";
 import type { Directory } from "./directory.ts";
@@ -8,7 +8,7 @@ import {
   addMonths, CATEGORY_XP, checkIn, evaluate, openReward, signOff, type RewardsContext,
 } from "./rewards.ts";
 import {
-  assignments, cardSettings, completions, paths, pathSteps, rewards, steps, xpEvents, type Category, type Extra,
+  assignments, cards, cardSettings, completions, paths, pathSteps, rewards, steps, xpEvents, type Category, type Extra,
 } from "./schema.ts";
 
 type NewStep = { title: string; category: Category; instructions: string; owner?: string; validMonths?: number };
@@ -171,9 +171,9 @@ type Progress = {
 
 const P = DEMO_POSITIONS;
 const ROSTER: Progress[] = [
-  // Veterans with several Diamond cards
+  // Veterans with several Diamond cards; the first holds the whole Diamond Camera Team set
   { personId: DEMO_PEOPLE.veteran, streak: 6, frame: [P.camera1, "Holly"],
-    positions: [[P.videoDirector, 5], [P.camera1, 5], [P.camera2, 5]] },
+    positions: [[P.videoDirector, 5], [P.camera1, 5], [P.camera2, 5], [P.camera3, 5], [P.camera4, 5], [P.camera5, 5], [P.camera6, 5]] },
   { personId: "1177", streak: 5, frame: [P.graphics1, "Starlight"],
     positions: [[P.graphics1, 5], [P.graphics2, 5], [P.graphics3, 3, 1]] },
   { personId: "1132", streak: 4, frame: [P.camera3, "Snowfall"],
@@ -208,15 +208,20 @@ async function loadHistory(ctx: RewardsContext, all: Paths, person: Progress, to
   const { personId } = person;
   const leader = DEMO_PEOPLE.productionLead;
 
+  const already = new Set(
+    (await db.select().from(completions).where(eq(completions.personId, personId))).map((c) => c.stepId),
+  );
   const done = new Map<number, Category>();
   for (const [positionId, tiers, extraSteps = 0] of person.positions) {
     const list = all.get(positionId)!;
     for (const path of list) {
       if (path.tier > 1 && (path.tier <= tiers || (path.tier === tiers + 1 && extraSteps))) {
-        await db.insert(assignments).values({ personId, pathId: path.id, assignedBy: leader });
+        await db.insert(assignments).values({ personId, pathId: path.id, assignedBy: leader }).onConflictDoNothing();
       }
       const count = path.tier <= tiers ? path.steps.length : path.tier === tiers + 1 ? extraSteps : 0;
-      for (const step of path.steps.slice(0, count)) done.set(step.id, step.category);
+      for (const step of path.steps.slice(0, count)) {
+        if (!already.has(step.id)) done.set(step.id, step.category);
+      }
     }
   }
 
@@ -245,9 +250,41 @@ async function loadHistory(ctx: RewardsContext, all: Paths, person: Progress, to
   }
 }
 
+/**
+ * For a database loaded before grouped sets existed: gives the veteran the rest of the cameras
+ * without resetting anyone's progress. Does nothing once they have them.
+ */
+async function completeCameraSet(ctx: RewardsContext, today: Date) {
+  const { db } = ctx;
+  const personId = DEMO_PEOPLE.veteran;
+  const rest = [P.camera3, P.camera4, P.camera5, P.camera6];
+  const [has] = await db.select().from(cards)
+    .where(and(eq(cards.personId, personId), eq(cards.positionId, P.camera3), eq(cards.tier, 5)));
+  if (has) return;
+
+  const all: Paths = new Map();
+  for (const positionId of rest) {
+    const found = await db.select().from(paths)
+      .where(and(eq(paths.positionId, positionId), eq(paths.archived, false))).orderBy(asc(paths.tier));
+    const list: SeededPath[] = [];
+    for (const path of found.filter((p) => p.publishedAt)) {
+      const added = await db.select({ id: steps.id, category: steps.category }).from(pathSteps)
+        .innerJoin(steps, eq(steps.id, pathSteps.stepId))
+        .where(eq(pathSteps.pathId, path.id)).orderBy(asc(pathSteps.position));
+      list.push({ id: path.id, tier: path.tier, steps: added });
+    }
+    all.set(positionId, list);
+  }
+  await loadHistory(ctx, all, { personId, positions: rest.map((id) => [id, 5]) }, today);
+}
+
 /** Returns false if there was already data. All in one transaction, so a failed run can be retried. */
 export async function seedIfEmpty({ db, directory }: { db: Db; directory: Directory }, today = new Date()): Promise<boolean> {
-  if ((await db.select().from(paths).limit(1)).length) return false;
+  if ((await db.select().from(paths).limit(1)).length) {
+    await db.transaction((tx) =>
+      completeCameraSet({ db: tx as unknown as Db, directory, drawExtra: () => null }, today));
+    return false;
+  }
 
   await db.transaction(async (tx) => {
     const inTx = tx as unknown as Db;

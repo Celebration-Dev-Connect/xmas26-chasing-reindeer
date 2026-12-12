@@ -11,7 +11,7 @@ function element(tag, className, text) {
 }
 
 function flurry(into) {
-  const colours = ["#f6c945", "#e5586b", "#8ff0c4", "#f7f3e8", "#b9f2ff"];
+  const colours = ["#f3dc9a", "#2de2d0", "#d6409f", "#8f7bff", "#ffffff"];
   for (let i = 0; i < 70; i++) {
     const piece = element("i", "flurry");
     piece.style.left = `${Math.random() * 100}vw`;
@@ -23,7 +23,7 @@ function flurry(into) {
   }
 }
 
-function show(reward) {
+function show(reward, { rank, rankAt }) {
   const dialog = element("dialog", "reveal");
   const add = (node) => {
     node.style.animationDelay = `${dialog.children.length * 0.35}s`;
@@ -32,6 +32,7 @@ function show(reward) {
 
   if (reward.xp) add(element("p", "big-number", `+${reward.xp} XP`));
   if (reward.levelUp) add(element("h2", "", `Level ${reward.levelUp}!`));
+  if (rank && reward.levelUp >= Number(rankAt)) add(element("p", "rank-up", `${rank} rank unlocked!`));
   for (const title of reward.checkpoints) add(element("p", "", `Checkpoint reached: ${title}`));
   for (const card of reward.cards) {
     const holder = element("div");
@@ -39,6 +40,7 @@ function show(reward) {
     holder.insertAdjacentHTML("beforeend", card.html); // built and escaped by the server
     add(holder);
   }
+  for (const title of reward.sets) add(element("p", "rank-up", `Set complete: ${title}!`));
   for (const award of reward.awards) add(element("p", "", `New award: ${award}`));
   if (reward.extra) {
     const { kind, name } = reward.extra;
@@ -62,7 +64,7 @@ document.addEventListener("submit", async (event) => {
   try {
     const response = await fetch(form.action, { method: "POST", headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error();
-    show(await response.json());
+    show(await response.json(), form.dataset);
   } catch {
     location.reload();
   }

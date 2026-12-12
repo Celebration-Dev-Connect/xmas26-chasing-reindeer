@@ -25,5 +25,5 @@ each, one lead (Zoe), and volunteers from brand new to several Diamond cards. Se
    expect XP, awards and two Bronze cards.
 4. Check in; a second try the same week gives nothing. If an extra is a frame, put it on the card.
 5. Share the card; open the link signed out; turn sharing off and expect 404.
-6. Sign in as Rachel: three Diamond cards. As Lydia: a Gold card with progress toward Emerald.
+6. Sign in as Rachel: seven Diamond cards and the Diamond Camera Team set. As Lydia: a Gold card with progress toward Emerald.
 7. As Zoe, look up Kenji Patel: Needs Refresher. Sign the safety step again and it returns to Ready.

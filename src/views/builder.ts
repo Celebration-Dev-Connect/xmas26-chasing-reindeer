@@ -19,19 +19,20 @@ export type Builder = {
   copying?: { id: number; label: string; steps: Step[] };
 };
 
+/** The same fields make the "add a step" row and a step's edit form. */
 function stepFields(step?: Step): string {
   const id = step?.id ?? "new";
   const options = Object.entries(CATEGORY_XP)
     .map(([key, xp]) => `<option value="${key}"${step?.category === key ? " selected" : ""}>${categoryName(key)}, ${xp} XP</option>`)
     .join("");
-  return `<label for="title-${id}">Title</label>
-    <input id="title-${id}" name="title" maxlength="120" required value="${escapeHtml(step?.title ?? "")}" />
-    <label for="category-${id}">Category (sets the XP)</label>
-    <select id="category-${id}" name="category">${options}</select>
-    <label for="instructions-${id}">Instructions (optional)</label>
-    <textarea id="instructions-${id}" name="instructions" maxlength="2000">${escapeHtml(step?.instructions ?? "")}</textarea>
-    <label for="months-${id}">Expires after how many months? (optional)</label>
-    <input id="months-${id}" name="validMonths" type="number" min="1" max="60" value="${step?.validMonths ?? ""}" />`;
+  return `<div class="f-title"><label for="title-${id}">Title</label>
+      <input id="title-${id}" name="title" maxlength="120" required value="${escapeHtml(step?.title ?? "")}" /></div>
+    <div class="f-category"><label for="category-${id}">Category (sets the XP)</label>
+      <select id="category-${id}" name="category">${options}</select></div>
+    <div class="f-months"><label for="months-${id}">Expires after (months)</label>
+      <input id="months-${id}" name="validMonths" type="number" min="1" max="60" placeholder="Never" value="${step?.validMonths ?? ""}" /></div>
+    <div class="f-instructions"><label for="instructions-${id}">Instructions (optional)</label>
+      <textarea id="instructions-${id}" name="instructions" maxlength="2000">${escapeHtml(step?.instructions ?? "")}</textarea></div>`;
 }
 
 function emptyTier(b: Builder): string {
@@ -44,7 +45,7 @@ function emptyTier(b: Builder): string {
       </fieldset>`)
       .join("");
     return `<h2>Copy ${escapeHtml(b.copying.label)}</h2>
-      <form method="post" action="${base}/copy-path">
+      <form method="post" action="${base}/copy-path" class="copy-grid">
         <input type="hidden" name="tier" value="${b.tier}" />
         <input type="hidden" name="source" value="${b.copying.id}" />
         ${rows}
@@ -64,25 +65,26 @@ function existingPath(b: Builder, path: Path): string {
     const action = `/lead/paths/${path.id}/steps/${step.id}`;
     const owned = step.ownerTeamId === b.team.id;
     return `<li class="step">
-      <div>
+      <div class="c-title">
         <p class="step-title">${escapeHtml(step.title)}${step.checkpoint ? ` <span class="flag">Checkpoint</span>` : ""}</p>
-        <p class="muted small">${categoryName(step.category)}, ${CATEGORY_XP[step.category]} XP${
-          step.validMonths ? `, expires after ${step.validMonths} months` : ""
-        }${owned ? "" : `. Shared from ${escapeHtml(b.teamName(step.ownerTeamId))}`}</p>
-        <div class="actions">
-          ${button(action, "Up", { action: "up" }, "quiet")}
-          ${button(action, "Down", { action: "down" }, "quiet")}
-          ${button(action, step.checkpoint ? "Remove checkpoint" : "Make checkpoint", { action: "checkpoint" }, "quiet")}
-          ${button(action, "Remove", { action: "remove" }, "quiet")}
-        </div>
-        ${owned
-          ? `<details><summary>Edit</summary><form method="post" action="${action}">
-              <input type="hidden" name="action" value="edit" />${stepFields(step)}
-              <button type="submit">Save step</button></form></details>`
-          : ""}
+        ${step.instructions ? `<p class="small muted">${escapeHtml(step.instructions)}</p>` : ""}
+        ${owned ? "" : `<p class="small muted">Shared from ${escapeHtml(b.teamName(step.ownerTeamId))}</p>`}
       </div>
+      <p class="c-meta small">${categoryName(step.category)}, ${CATEGORY_XP[step.category]} XP</p>
+      <p class="c-expires small muted">${step.validMonths ? `Expires after ${step.validMonths} months` : "Never expires"}</p>
+      <div class="c-order">${button(action, "Up", { action: "up" }, "quiet")}${button(action, "Down", { action: "down" }, "quiet")}</div>
+      <div class="c-actions">
+        ${button(action, step.checkpoint ? "Remove checkpoint" : "Make checkpoint", { action: "checkpoint" }, "quiet")}
+        ${button(action, "Remove", { action: "remove" }, "quiet")}
+      </div>
+      ${owned
+        ? `<details class="edit"><summary>Edit</summary><form method="post" action="${action}" class="step-form">
+            <input type="hidden" name="action" value="edit" />${stepFields(step)}
+            <button type="submit">Save step</button></form></details>`
+        : ""}
     </li>`;
   });
+  const head = `<li class="step-head" aria-hidden="true"><span>Step</span><span>Category</span><span>Expiry</span><span>Order</span><span>Actions</span></li>`;
   const inPath = new Set(b.steps.map((s) => s.id));
   const options = b.reusable
     .filter((s) => !inPath.has(s.id))
@@ -91,27 +93,27 @@ function existingPath(b: Builder, path: Path): string {
 
   return `
     <div class="panel row">
-      <p>${path.publishedAt ? "Published. Volunteers can see it." : "Draft. Only your leads can see it."}</p>
+      <p>${path.publishedAt ? "Published. Volunteers can see it." : "Draft. Only your leads can see it."}
+        <span class="muted">${b.steps.length} ${b.steps.length === 1 ? "step" : "steps"}</span></p>
       ${path.publishedAt ? "" : button(`/lead/paths/${path.id}/publish`, "Publish")}
     </div>
-    ${items.length ? `<ol class="steps plain">${items.join("")}</ol>` : `<p class="muted">No steps yet.</p>`}
-    <details class="panel"${items.length ? "" : " open"}><summary>Add a new step</summary>
-      <form method="post" action="/lead/paths/${path.id}/steps">
+    ${items.length ? `<ol class="steps plan-table">${head}${items.join("")}</ol>` : `<p class="muted">No steps yet.</p>`}
+    <section class="panel">
+      <h2>Add a new step</h2>
+      <form method="post" action="/lead/paths/${path.id}/steps" class="step-form">
         <input type="hidden" name="mode" value="new" />${stepFields()}
         <button type="submit">Add step</button>
       </form>
-    </details>
+    </section>
     ${options
-      ? `<details class="panel"><summary>Reuse a step</summary>
-          <form method="post" action="/lead/paths/${path.id}/steps">
-            <label for="source">Step</label>
-            <select id="source" name="stepId">${options}</select>
-            <div class="actions">
-              <button type="submit" name="mode" value="use">Use shared</button>
-              <button type="submit" name="mode" value="copy">Make a copy</button>
-            </div>
+      ? `<section class="panel">
+          <h2>Reuse a step</h2>
+          <form method="post" action="/lead/paths/${path.id}/steps" class="reuse-form">
+            <div><label for="source">Step</label><select id="source" name="stepId">${options}</select></div>
+            <button type="submit" name="mode" value="use">Use shared</button>
+            <button type="submit" name="mode" value="copy">Make a copy</button>
           </form>
-        </details>`
+        </section>`
       : ""}`;
 }
 
@@ -124,6 +126,7 @@ export function builderPage(b: Builder, viewer: Viewer, notice?: string): string
     viewer,
     active: "team",
     notice,
+    wide: true,
     body: `
       <p><a href="/lead">Back to my team</a></p>
       <h1>${escapeHtml(b.position.name)}</h1>

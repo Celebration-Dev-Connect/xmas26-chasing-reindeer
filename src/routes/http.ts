@@ -1,7 +1,7 @@
 // Small things the route files share.
 
 import type { Request, Response } from "express";
-import { layout } from "../views/layout.ts";
+import { notFoundPage } from "../views/not-found.ts";
 
 /** A positive whole number from a URL or form, or undefined. */
 export function intParam(value: unknown): number | undefined {
@@ -9,10 +9,7 @@ export function intParam(value: unknown): number | undefined {
 }
 
 export function notFound(res: Response): void {
-  res.status(404).type("html").send(layout({
-    title: "Not found",
-    body: `<h1>There's nothing here.</h1><p><a href="/">Back to the start</a></p>`,
-  }));
+  res.status(404).type("html").send(notFoundPage());
 }
 
 // The message is looked up, never taken from the address, so a link can't put words on the page.

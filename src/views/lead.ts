@@ -4,44 +4,82 @@ import { TIER_NAMES } from "../rewards.ts";
 import type { Person, Position, Team } from "../directory.ts";
 import { fullName } from "../directory.ts";
 import type { PathView, PositionStatus, StepView } from "../view.ts";
+import { positionSets } from "../sets.ts";
 import { cardHtml } from "./card.ts";
+import { setChips } from "./sets.ts";
 import { escapeHtml, layout, type Viewer } from "./layout.ts";
 import { button, stepList } from "./parts.ts";
 
+/** One person in one position, as the tracker shows it. */
+export type Cell = {
+  tier: number;
+  status?: PositionStatus["status"];
+  /** The tier being worked on. */
+  next?: { tier: number; done: number; total: number };
+};
+
 export type TeamSummary = {
   team: Team;
-  members: { person: Person; positions: Position[] }[];
+  members: { person: Person; positions: Position[]; cells: Map<string, Cell> }[];
   positions: { position: Position; tiers: ("published" | "draft" | undefined)[] }[];
 };
 
-export function teamPage(teams: TeamSummary[], viewer: Viewer): string {
-  const sections = teams.map(({ team, members, positions }) => {
-    const people = members
-      .map(({ person, positions: held }) => `<li>
-        <span>${escapeHtml(fullName(person))}</span>
-        <span class="chips">${
-          held.map((p) => `<a class="chip" href="/lead/people/${person.id}/positions/${p.id}">${escapeHtml(p.name)}</a>`).join("") ||
-          `<span class="muted small">No position here</span>`
-        }</span>
-      </li>`)
-      .join("");
-    const builders = positions
-      .map(({ position, tiers }) => `<li>
-        <span>${escapeHtml(position.name)}</span>
-        <span class="chips">${TIER_NAMES.map((name, i) =>
-          `<a class="chip ${tiers[i] ?? "empty"}" href="/lead/positions/${position.id}/paths/${i + 1}">${name}${tiers[i] === "draft" ? " draft" : ""}</a>`,
-        ).join("")}</span>
-      </li>`)
-      .join("");
-    return `<h2>${escapeHtml(team.name)}</h2>
-      <p class="muted">Tap a position to sign someone off.</p>
-      <ul class="roster">${people}</ul>
-      <details class="panel"><summary>Training paths</summary>
-        <p class="muted small">Filled tiers are published. Tap one to build or edit it.</p>
-        <ul class="roster">${builders}</ul>
-      </details>`;
+function trackerCell(person: Person, position: Position, cell: Cell): string {
+  const rank = cell.tier ? TIER_NAMES[cell.tier - 1]! : "In training";
+  const progress = cell.status === "Needs refresher"
+    ? "Needs refresher"
+    : cell.next
+      ? `${cell.next.done}/${cell.next.total} to ${TIER_NAMES[cell.next.tier - 1]}`
+      : cell.tier ? "Ready" : "No path yet";
+  return `<a class="cell t${cell.tier}${cell.status === "Needs refresher" ? " lapsed" : ""}" href="/lead/people/${person.id}/positions/${position.id}">
+    <span class="cell-position">${escapeHtml(position.name)}</span>
+    <strong>${rank}</strong>
+    <span class="cell-sub">${progress}</span>
+  </a>`;
+}
+
+function tracker({ team, members, positions }: TeamSummary): string {
+  const rows = members.map(({ person, positions: held, cells }) => {
+    const holds = new Set(held.map((p) => p.id));
+    const tds = held.length
+      ? positions.map(({ position }) => holds.has(position.id)
+          ? `<td>${trackerCell(person, position, cells.get(position.id) ?? { tier: 0 })}</td>`
+          : `<td class="none"></td>`).join("")
+      : `<td class="nothing" colspan="${positions.length || 1}"><span class="muted small">No position here</span></td>`;
+    const sets = positionSets(positions.map((p) => p.position), () => team.name,
+      new Map([...cells].map(([id, c]) => [id, { tier: c.tier, lapsed: c.status === "Needs refresher" }])));
+    return `<tr><th scope="row">${escapeHtml(fullName(person))}${setChips(sets)}</th>${tds}</tr>`;
   });
-  return layout({ title: "My team", viewer, active: "team", body: `<h1>My team</h1>${sections.join("")}` });
+  return `<div class="sheet"><table class="matrix tracker">
+    <thead><tr><th scope="col">Person</th>${positions.map((p) => `<th scope="col">${escapeHtml(p.position.name)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.join("")}</tbody>
+  </table></div>`;
+}
+
+function plans({ positions }: TeamSummary): string {
+  const rows = positions.map(({ position, tiers }) => {
+    const cells = TIER_NAMES.map((name, i) => {
+      const state = tiers[i];
+      return `<td><a class="plan ${state ?? "empty"}" href="/lead/positions/${position.id}/paths/${i + 1}">
+        <span class="cell-position">${name}</span>
+        <span>${state === "published" ? "Published" : state === "draft" ? "Draft" : "+ Add"}</span></a></td>`;
+    }).join("");
+    return `<tr><th scope="row">${escapeHtml(position.name)}</th>${cells}</tr>`;
+  });
+  return `<div class="sheet"><table class="matrix plans">
+    <thead><tr><th scope="col">Position</th>${TIER_NAMES.map((name) => `<th scope="col">${name}</th>`).join("")}</tr></thead>
+    <tbody>${rows.join("")}</tbody>
+  </table></div>`;
+}
+
+export function teamPage(teams: TeamSummary[], viewer: Viewer): string {
+  const sections = teams.map((summary) => `<h2>${escapeHtml(summary.team.name)}</h2>
+      <p class="muted">Tap a rank to sign someone off.</p>
+      ${tracker(summary)}
+      <h2>Training paths</h2>
+      <p class="muted">Tap a tier to build or edit its path.</p>
+      ${plans(summary)}`);
+  return layout({ title: "My team", viewer, active: "team", wide: true, body: `<h1>My team</h1>${sections.join("")}` });
 }
 
 export type SignOffScreen = {
@@ -98,15 +136,22 @@ export function signOffPage(screen: SignOffScreen, viewer: Viewer, notice?: stri
     viewer,
     active: "team",
     notice,
+    wide: true,
     body: `
       <h1>${escapeHtml(fullName(person))}</h1>
-      <div class="hero-card small-card">${cardHtml({
-        tier: status?.tier ?? 0, positionName: position.name, teamName: screen.teamName,
-        faded: status?.status === "Needs refresher",
-      })}</div>
-      ${self ? `<p class="panel alert">You can't sign off your own steps.</p>` : ""}
-      ${quick}
-      ${sections.join("") || `<p class="panel">There's no published path here yet. Build one from My team.</p>`}
-      ${assign ? `<section class="panel"><h2>Ready for more?</h2>${assign}</section>` : ""}`,
+      <div class="split">
+        <aside class="rail">
+          <div class="hero-card small-card">${cardHtml({
+            tier: status?.tier ?? 0, positionName: position.name, teamName: screen.teamName,
+            faded: status?.status === "Needs refresher",
+          })}</div>
+          ${self ? `<p class="panel alert">You can't sign off your own steps.</p>` : ""}
+          ${quick}
+          ${assign ? `<section class="panel"><h2>Ready for more?</h2><div class="actions">${assign}</div></section>` : ""}
+        </aside>
+        <div>
+          ${sections.join("") || `<p class="panel">There's no published path here yet. Build one from My team.</p>`}
+        </div>
+      </div>`,
   });
 }

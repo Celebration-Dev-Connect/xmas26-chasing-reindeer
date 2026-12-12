@@ -95,10 +95,20 @@ describe("demo walk-through", () => {
     expect((await ava.get("/me")).text.match(/class="card tier-1[ "]/g)).toHaveLength(2);
   });
 
-  it("shows a veteran's three Diamond cards", async () => {
+  it("shows a veteran's Diamond cards and the grouped set they add up to", async () => {
     const me = (await (await as(veteran)).get("/me").expect(200)).text;
-    expect(me.match(/class="card tier-5[ "]/g)).toHaveLength(3);
-    for (const title of ["Diamond Video Director", "Diamond Camera 1", "Diamond Camera 2"]) expect(me).toContain(title);
+    expect(me.match(/class="card tier-5[ "]/g)).toHaveLength(7);
+    expect(me).toContain("Diamond Production Camera Team");
+    expect(me).toContain('class="level rank-');
+  });
+
+  it("ranks a set by its weakest position", async () => {
+    const zoe = await as(productionLead);
+    const micah = (await zoe.get("/lookup/1177").expect(200)).text;
+    expect(micah).toContain("Gold Production Graphics Team");
+    expect((await zoe.get("/lead")).text).toContain("Diamond Camera Team");
+    // Two cameras of six is not a team yet.
+    expect((await zoe.get(`/lookup/${DEMO_PEOPLE.midway}`)).text).toContain("2 of 6 at Bronze");
   });
 
   it("counts one check-in a week", async () => {
@@ -213,7 +223,7 @@ describe("demo walk-through", () => {
     await lead.get("/lookup/999999").expect(404);
     await lead.get("/me/positions/999999").expect(404);
     await lead.get(`/lead/people/${volunteer}/positions/999999`).expect(404);
-    await lead.get("/nothing-here").expect(404);
+    expect((await lead.get("/nothing-here").expect(404)).text).toContain("Boop Gary");
     await request(app).get("/share/not-a-token").expect(404);
     await form(lead, "/me/rewards/999999/open").expect(404);
   });

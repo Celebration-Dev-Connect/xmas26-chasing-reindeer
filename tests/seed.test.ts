@@ -44,7 +44,7 @@ describe("sample data", () => {
   });
 
   it("has veterans, people part way and newcomers", async () => {
-    expect(await tiersOf(veteran)).toEqual([5, 5, 5]);
+    expect(await tiersOf(veteran)).toEqual([5, 5, 5, 5, 5, 5, 5]);
     expect((await tiersOf("1177")).filter((t) => t === 5)).toHaveLength(2);
     expect((await tiersOf("1132")).filter((t) => t === 5)).toHaveLength(2);
     expect(await tiersOf(midway)).toEqual([2, 3]);
@@ -80,5 +80,22 @@ describe("sample data", () => {
     const { rewardId } = await signOff(ctx,
       { personId: volunteer, pathId: bronze!.id, stepId: open[0]!.stepId, signerId: productionLead });
     expect((await openReward(ctx, volunteer, rewardId!))?.cards).toEqual([{ positionId: camera3, tier: 1 }]);
+  });
+
+  // Last, because it rewrites the veteran's history to look like an older database.
+  it("tops up an older database with the camera set, once, without resetting it", async () => {
+    const mine = eq(schema.completions.personId, veteran);
+    await opened.db.delete(schema.cards).where(eq(schema.cards.personId, veteran));
+    await opened.db.delete(schema.completions).where(mine);
+    await opened.db.delete(schema.xpEvents).where(eq(schema.xpEvents.personId, veteran));
+    const others = (await opened.db.select().from(schema.completions)).length;
+
+    expect(await seedIfEmpty({ db: opened.db, directory })).toBe(false);
+    expect(await tiersOf(veteran)).toEqual(expect.arrayContaining([5, 5, 5, 5]));
+    const loaded = await opened.db.select().from(schema.completions);
+    expect(loaded.filter((c) => c.personId !== veteran)).toHaveLength(others);
+
+    await seedIfEmpty({ db: opened.db, directory });
+    expect(await opened.db.select().from(schema.completions)).toHaveLength(loaded.length);
   });
 });

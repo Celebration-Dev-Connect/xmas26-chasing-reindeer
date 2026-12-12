@@ -23,6 +23,7 @@ export function button(action: string, label: string, fields: Record<string, str
 
 const STATE = { open: "Not yet", done: "Done", expiring: "Expires soon", expired: "Expired" };
 
+/** Rows of a table on a wide screen, cards on a phone (styles.css). */
 export function stepList(
   steps: StepView[],
   { reached, actions }: { reached?: (stepId: number) => boolean; actions?: (step: StepView) => string } = {},
@@ -31,19 +32,20 @@ export function stepList(
     const flag = step.checkpoint
       ? `<span class="flag${reached?.(step.id) ? " reached" : ""}">${reached?.(step.id) ? "Checkpoint reached" : "Checkpoint"}</span>`
       : "";
-    const signed = step.signed
-      ? `<p class="muted small">Signed off by ${escapeHtml(step.signed.by)}, ${day(step.signed.at)}</p>`
-      : "";
+    const signed = step.signed ? `Signed off by ${escapeHtml(step.signed.by)}, ${day(step.signed.at)}` : "";
     return `<li class="step ${step.status}">
-      <span class="state">${STATE[step.status]}</span>
-      <div>
+      <div class="c-title">
         <p class="step-title">${escapeHtml(step.title)} ${flag}</p>
-        <p class="muted small">${categoryName(step.category)}, ${CATEGORY_XP[step.category]} XP</p>
         ${step.instructions ? `<p class="small">${escapeHtml(step.instructions)}</p>` : ""}
-        ${signed}
-        ${actions?.(step) ?? ""}
       </div>
+      <p class="c-meta muted small">${categoryName(step.category)}, ${CATEGORY_XP[step.category]} XP</p>
+      <p class="c-signed muted small">${signed}</p>
+      <span class="state">${STATE[step.status]}</span>
+      <div class="c-actions">${actions?.(step) ?? ""}</div>
     </li>`;
   });
-  return items.length ? `<ol class="steps">${items.join("")}</ol>` : `<p class="muted">No steps yet.</p>`;
+  const head = `<li class="step-head" aria-hidden="true"><span>Step</span><span>Category</span><span>Signed off</span><span>Status</span><span></span></li>`;
+  return items.length
+    ? `<ol class="steps${actions ? " with-actions" : ""}">${head}${items.join("")}</ol>`
+    : `<p class="muted">No steps yet.</p>`;
 }

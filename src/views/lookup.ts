@@ -6,6 +6,8 @@ import type { PositionStatus, StepView } from "../view.ts";
 import { cardTitle } from "./card.ts";
 import { escapeHtml, layout, type Viewer } from "./layout.ts";
 import { button, stepList } from "./parts.ts";
+import type { PositionSet } from "../sets.ts";
+import { setPanels } from "./sets.ts";
 
 export function searchPage(query: string, results: Person[], viewer: Viewer): string {
   const found = results
@@ -29,6 +31,7 @@ export function searchPage(query: string, results: Person[], viewer: Viewer): st
 export function personPage(
   person: Person,
   statuses: PositionStatus[],
+  sets: PositionSet[],
   { leadsTeam, self }: { leadsTeam: (teamId: string) => boolean; self: boolean },
   viewer: Viewer,
 ): string {
@@ -55,9 +58,11 @@ export function personPage(
     title: fullName(person),
     viewer,
     active: "lookup",
+    wide: true,
     body: `
       <p><a href="/lookup">Search again</a></p>
       <h1>${escapeHtml(fullName(person))}</h1>
+      <div class="sets">${setPanels(sets)}</div>
       ${sections.join("") || `<p class="panel">No training on record yet.</p>`}`,
   });
 }

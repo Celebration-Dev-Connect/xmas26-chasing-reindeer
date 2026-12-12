@@ -3,6 +3,7 @@ import { Router, type Response } from "express";
 import { currentPerson, requireUser, viewer } from "../auth.ts";
 import { checkIn, openReward, type RewardsContext } from "../rewards.ts";
 import { cardSettings } from "../schema.ts";
+import { setTitle } from "../sets.ts";
 import { personView } from "../view.ts";
 import { cardHtml, cardTitle } from "../views/card.ts";
 import { mePage, positionPage } from "../views/me.ts";
@@ -32,15 +33,19 @@ export function meRoutes(ctx: RewardsContext): Router {
 
   router.post("/me/rewards/:id/open", signedIn, async (req, res) => {
     const id = intParam(req.params.id);
+    const before = (await personView(ctx, currentPerson(res))).sets;
     const opened = id && (await openReward(ctx, currentPerson(res).id, id));
     if (!opened) return notFound(res);
     // Without JavaScript the form lands here: show the collection instead of raw data.
     if (req.accepts(["json", "html"]) === "html") return res.redirect(303, "/me");
 
+    const sets = (await personView(ctx, currentPerson(res))).sets
+      .filter((set) => set.tier > (before.find((s) => s.teamId === set.teamId && s.family === set.family)?.tier ?? 0));
     const positions = await ctx.directory.positions();
     const teams = await ctx.directory.teams();
     res.json({
       ...opened,
+      sets: sets.map(setTitle),
       cards: opened.cards.map((card) => {
         const position = positions.find((p) => p.id === card.positionId);
         const positionName = position?.name ?? "";

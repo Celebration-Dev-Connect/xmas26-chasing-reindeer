@@ -4,6 +4,8 @@ import { TIER_NAMES } from "../rewards.ts";
 import type { CardView, PersonView } from "../view.ts";
 import { cardHtml, cardTitle } from "./card.ts";
 import { escapeHtml, layout, type Viewer } from "./layout.ts";
+import { levelPanel, nextRank, rankLadder } from "./level.ts";
+import { setPanels } from "./sets.ts";
 import { button, meter, stepList } from "./parts.ts";
 
 const collectedFrames = (view: PersonView) => [...new Set(view.extras.filter((e) => e.kind === "frame").map((e) => e.name))];
@@ -12,7 +14,10 @@ function gift(view: PersonView): string {
   const [first] = view.waiting;
   if (first === undefined) return "";
   const count = view.waiting.length;
-  return `<form method="post" action="/me/rewards/${first}/open" class="gift" data-reward>
+  // Tells reveal.js when a level-up also reaches a new rank.
+  const next = nextRank(view.level);
+  const rank = next ? ` data-rank-at="${next.from}" data-rank="${next.name}"` : "";
+  return `<form method="post" action="/me/rewards/${first}/open" class="gift" data-reward${rank}>
     <span class="present" aria-hidden="true"></span>
     <div>
       <p><strong>${count === 1 ? "A reward is waiting" : `${count} rewards are waiting`}</strong></p>
@@ -30,7 +35,6 @@ function checkInPanel(view: PersonView): string {
 }
 
 export function mePage(view: PersonView, viewer: Viewer, notice?: string): string {
-  const toGo = view.nextLevelStart - view.xp;
   const cards = view.cards.length
     ? `<div class="deck">${view.cards
         .map((c) => `<a class="card-link" href="/me/positions/${c.positionId}">${cardHtml(c)}</a>`)
@@ -57,23 +61,30 @@ export function mePage(view: PersonView, viewer: Viewer, notice?: string): strin
     viewer,
     active: "cards",
     notice,
+    wide: true,
     body: `
       <h1>Hi, ${escapeHtml(view.person.firstName)}</h1>
       ${view.teams.length ? `<p class="muted">You serve with ${escapeHtml(view.teams.join(", "))}.</p>` : ""}
-      <section class="level">
-        <p class="level-number">Level ${view.level}</p>
-        ${meter(view.xp - view.levelStart, view.nextLevelStart - view.levelStart, "Progress to the next level")}
-        <p class="muted small">${view.xp} XP, ${toGo} to level ${view.level + 1}</p>
-      </section>
-      ${gift(view)}
-      ${next}
-      <h2>My cards</h2>
-      ${cards}
-      ${checkInPanel(view)}
-      <h2>Awards</h2>
-      ${awards}
-      <h2>Collected</h2>
-      ${extras}`,
+      <div class="home">
+        <div class="home-now">
+          ${levelPanel(view)}
+          ${rankLadder(view.level)}
+          ${gift(view)}
+          ${next}
+        </div>
+        <div class="home-cards">
+          ${view.sets.length ? `<h2>Team sets</h2><div class="sets">${setPanels(view.sets)}</div>` : ""}
+          <h2>My cards</h2>
+          ${cards}
+        </div>
+        <div class="home-more">
+          ${checkInPanel(view)}
+          <h2>Awards</h2>
+          ${awards}
+          <h2>Collected</h2>
+          ${extras}
+        </div>
+      </div>`,
   });
 }
 
@@ -132,12 +143,17 @@ export function positionPage(view: PersonView, card: CardView, viewer: Viewer, n
     viewer,
     active: "cards",
     notice,
+    wide: true,
     body: `
       <h1>${escapeHtml(card.positionName)}</h1>
-      <div class="hero-card">${cardHtml(card)}</div>
-      ${gift(view)}
-      ${nextTier(card)}
-      ${cardControls(view, card)}
-      ${tiers}`,
+      <div class="split">
+        <aside class="rail">
+          <div class="hero-card">${cardHtml(card)}</div>
+          ${gift(view)}
+          ${nextTier(card)}
+          ${cardControls(view, card)}
+        </aside>
+        <div>${tiers}</div>
+      </div>`,
   });
 }

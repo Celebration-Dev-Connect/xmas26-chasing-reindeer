@@ -21,7 +21,7 @@ const DEMO_ABOUT: Record<string, string> = {
   [DEMO_PEOPLE.productionLead]: "Leads the Production team",
   [DEMO_PEOPLE.volunteer]: "Just starting, one step short of a Bronze card",
   [DEMO_PEOPLE.midway]: "Part way there, with a Gold card",
-  [DEMO_PEOPLE.veteran]: "Veteran with three Diamond cards",
+  [DEMO_PEOPLE.veteran]: "Veteran with the whole Diamond Camera Team",
   [DEMO_PEOPLE.lapsed]: "Safety training has expired",
 };
 
