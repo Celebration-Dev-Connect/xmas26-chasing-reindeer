@@ -108,3 +108,28 @@ describe("the Lighting lead", () => {
     expect((await as(lightingLead).get("/lead")).text).toContain("Lux");
   });
 });
+
+describe("a lead adding someone", () => {
+  const add = (lead: string, name: string, position: string) => as(lead).post("/lead/people", { name, position });
+  const frontOfHouse = "45";
+
+  it("creates a new demo person from a new name", async () => {
+    expect((await add(graphicsLead, "Dana Demo", frontOfHouse)).headers.location).toContain("note=created");
+    expect((await as(graphicsLead).get("/lead")).text).toContain("Dana Demo");
+    expect((await request(app).get("/sign-in")).text).toContain("Dana Demo");
+  });
+
+  it("gives someone already here another position, and its plan", async () => {
+    const { productionLead, volunteer } = DEMO_PEOPLE;
+    expect((await add(productionLead, "ava haddad", camera1)).headers.location).toContain("note=added");
+    const me = (await as(volunteer).get("/me")).text;
+    expect(me).toContain(`/me/positions/${camera1}`);
+    expect((await add(productionLead, "Ava Haddad", camera1)).status).toBe(400); // already there
+  });
+
+  it("is only for positions they lead", async () => {
+    expect((await add(graphicsLead, "Dana Demo", camera1)).status).toBe(403);
+    expect((await add(DEMO_PEOPLE.volunteer, "Dana Demo", graphics1)).status).toBe(403);
+    expect((await add(graphicsLead, "  ", graphics1)).status).toBe(400);
+  });
+});

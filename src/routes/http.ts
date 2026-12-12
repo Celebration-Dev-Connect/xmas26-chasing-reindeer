@@ -17,6 +17,8 @@ const NOTES: Record<string, string> = {
   checked: "Checked in. A reward is waiting.",
   "already-checked": "You've already checked that in this week.",
   snowflake: "You earned this month's snowflake! A reward is waiting too.",
+  added: "Added. They have the new position now.",
+  created: "Added a new demo person. They're on the sign-in page too.",
   signed: "Signed off. A reward is waiting for them.",
   unchanged: "That step was already signed off.",
   undone: "Sign-off undone.",

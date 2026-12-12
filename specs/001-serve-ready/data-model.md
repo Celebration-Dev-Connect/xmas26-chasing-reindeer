@@ -25,6 +25,7 @@ Ids marked `pco` are Planning Center ids.
 | `rewards` | id, person_id, created_at, opened_at?, extra? | Sealed until `opened_at` is set |
 | `awards` | person_id, kind, reward_id | Unique per person and kind |
 | `team_paths` | id, team_id, name, family | A path for a team (family null) or its numbered positions, such as every Camera. Its paths and cards use `t<id>` as the position id |
+| `added_positions` | person_id, position_id, added_by | A position a lead gave someone on **My team** |
 | `checkins` | person_id, week, served, attended | One row per person and week. Streaks and monthly snowflakes are worked out from it (`src/rhythm.ts`) |
 
 ## Rules

@@ -5,7 +5,7 @@
 //   • Only add things (tables, columns with a default, indexes). Don't DROP or DELETE.
 //   • Change src/schema.ts to match; a test checks the two agree.
 // Example of the next one:
-//   { id: "005-step-links", statements: ["ALTER TABLE steps ADD COLUMN IF NOT EXISTS link text"] },
+//   { id: "006-step-links", statements: ["ALTER TABLE steps ADD COLUMN IF NOT EXISTS link text"] },
 
 export type Migration = { id: string; statements: string[] };
 
@@ -73,6 +73,14 @@ export const MIGRATIONS: Migration[] = [
     statements: [
       table("team_paths", `id serial PRIMARY KEY, team_id text NOT NULL, name text NOT NULL, family text,
         created_at timestamptz NOT NULL DEFAULT now()`),
+    ],
+  },
+  // Positions a lead gives someone in the app, on top of what the invented Planning Center says.
+  {
+    id: "005-added-positions",
+    statements: [
+      table("added_positions", `person_id text NOT NULL, position_id text NOT NULL, added_by text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (person_id, position_id)`),
     ],
   },
 ];

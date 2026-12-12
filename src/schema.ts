@@ -152,3 +152,15 @@ export const teamPaths = pgTable("team_paths", {
   family: text("family"), // "Camera" for every Camera position; null for the whole team
   createdAt: time("created_at").notNull().defaultNow(),
 });
+
+/** Positions a lead has given someone from My team. */
+export const addedPositions = pgTable(
+  "added_positions",
+  {
+    personId: text("person_id").notNull(),
+    positionId: text("position_id").notNull(),
+    addedBy: text("added_by").notNull(),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.positionId] })],
+);

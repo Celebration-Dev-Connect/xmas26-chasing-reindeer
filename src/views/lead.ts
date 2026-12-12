@@ -63,6 +63,23 @@ function addTeamPath({ team, scopes }: TeamSummary): string {
   </form>`;
 }
 
+function addSomeone({ team, positions }: TeamSummary): string {
+  const real = positions.map((p) => p.position).filter((p) => !p.shared);
+  if (!real.length) return "";
+  const id = escapeHtml(team.id);
+  return `<form class="panel team-path" method="post" action="/lead/people">
+    <h3>Add someone</h3>
+    <p class="muted small">A name already here gives them another position. A new name makes a demo person.</p>
+    <label for="who-${id}">Name</label>
+    <input id="who-${id}" name="name" list="people" maxlength="61" required autocomplete="off" />
+    <label for="where-${id}">Position</label>
+    <select id="where-${id}" name="position">
+      ${real.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join("")}
+    </select>
+    <button type="submit">Add to team</button>
+  </form>`;
+}
+
 function tracker({ team, members, positions }: TeamSummary): string {
   if (!members.length) return `<p class="panel">No one serves here yet. People appear here when they join.</p>`;
   const rows = members.map(({ person, positions: held, cells }) => {
@@ -98,15 +115,20 @@ function plans({ positions }: TeamSummary): string {
   </table></div>`;
 }
 
-export function teamPage(teams: TeamSummary[], viewer: Viewer): string {
+export function teamPage(teams: TeamSummary[], names: string[], viewer: Viewer, notice?: string): string {
   const sections = teams.map((summary) => `<h2>${escapeHtml(summary.title)}</h2>
       <p class="muted">Tap a rank to sign someone off.</p>
       ${tracker(summary)}
+      ${addSomeone(summary)}
       <h2>Training paths</h2>
       <p class="muted">Tap a tier to build or edit its path.</p>
       ${plans(summary)}
       ${addTeamPath(summary)}`);
-  return layout({ title: "My team", viewer, active: "team", wide: true, body: `<h1>My team</h1>${sections.join("")}` });
+  const people = `<datalist id="people">${names.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("")}</datalist>`;
+  return layout({
+    title: "My team", viewer, active: "team", notice, wide: true,
+    body: `<h1>My team</h1>${sections.join("")}${people}`,
+  });
 }
 
 export type SignOffScreen = {

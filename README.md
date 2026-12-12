@@ -51,6 +51,9 @@ Production at Diamond, and is past level 20.
 House and Monitors) with no plans. **Tevinn** leads Lighting. Chase also leads just the Production
 Graphics positions.
 
+**Add someone:** on **My team**, type a name to give that person one of your positions, or a new
+(made-up) name to create a demo person.
+
 **Team paths:** training that several positions share, with its own card. Leads add one under
 Training paths on **My team**, for the whole team or one group such as every Camera position. As
 **Zoe**, open the draft **Camera Techniques** path and publish it: every camera operator gets it.

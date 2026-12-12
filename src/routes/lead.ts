@@ -1,7 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { currentPerson, requireUser, viewer } from "../auth.ts";
-import { ledBy, ledPositionIds } from "../directory.ts";
+import { addToPosition } from "../demo-people.ts";
+import { fullName, ledBy, ledPositionIds } from "../directory.ts";
 import { assignPath, getPath, moveForPerson, publishedPaths, type Path } from "../paths.ts";
 import { personPaths, signOff, undo, type RewardsContext } from "../rewards.ts";
 import { paths as pathTable } from "../schema.ts";
@@ -15,7 +16,14 @@ export function leadRoutes(ctx: RewardsContext): Router {
   const router = Router();
   const signedIn = requireUser(directory);
 
-  router.get("/lead", signedIn, async (_req, res) => {
+  router.post("/lead/people", signedIn, async (req, res) => {
+    const did = await addToPosition(ctx, {
+      leadId: currentPerson(res).id, name: req.body?.name, positionId: req.body?.position,
+    });
+    res.redirect(303, `/lead?note=${did}`);
+  });
+
+  router.get("/lead", signedIn, async (req, res) => {
     const me = currentPerson(res).id;
     const mine = await ledBy(directory, me);
     if (!mine.length) return res.sendStatus(403);
@@ -65,7 +73,12 @@ export function leadRoutes(ctx: RewardsContext): Router {
         })),
       });
     }
-    res.type("html").send(teamPage(summaries, viewer(res)));
+    // Names to suggest in "Add someone".
+    const ids = new Set((await directory.teams()).flatMap((t) => t.memberIds));
+    const names = (await Promise.all([...ids].map((id) => directory.person(id))))
+      .flatMap((p) => (p ? [fullName(p)] : []))
+      .sort();
+    res.type("html").send(teamPage(summaries, names, viewer(res), noteFrom(req)));
   });
 
   router.get("/lead/people/:personId/positions/:positionId", signedIn, async (req, res) => {
