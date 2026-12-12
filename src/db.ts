@@ -13,8 +13,8 @@ import * as schema from "./schema.ts";
 
 export type Db = ReturnType<typeof drizzlePglite<typeof schema>>;
 
-/** Bump this when a table changes: the app's tables are dropped, recreated and reseeded. */
-export const SCHEMA_VERSION = 1;
+/** Bump this when a table or the sample data changes: the tables are dropped, recreated and reseeded. */
+export const SCHEMA_VERSION = 3;
 
 // All data is invented, so starting over beats writing migrations.
 const TABLES: Record<string, string> = {

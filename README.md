@@ -32,11 +32,14 @@ Full details: [feature spec](specs/001-serve-ready/spec.md)
 
 Run `./launchpad dev` (or open your live link), then pick a demo person on the sign-in page.
 
-1. **Ava** (volunteer): open the waiting reward.
-2. **Peter** (Film lead): My team → Ava's Camera 3 Operator → **Sign off** her last Bronze step.
-3. **Ava** again: open the reward for her Bronze card, tap **I served**, and share the card.
-4. **Zoe** (Production lead): Look up → "Ava". Status visible, no sign-off buttons on Film steps.
-5. **Peter**: Look up → "Kenji". Yearly safety has expired: **Sign again** and Kenji is Ready.
+1. **Ava** (just starting): open the waiting reward.
+2. **Zoe** (Production lead): My team → Ava's Camera 3 → **Sign off** the last Bronze step.
+3. **Ava** again: open the reward for that Bronze card, tap **I served**, and share the card.
+4. **Rachel** (veteran): three Diamond cards. **Lydia** (part way): a Gold card and progress bars.
+5. **Zoe**: Look up → "Kenji Patel". Yearly safety has expired: **Sign again** and they're Ready.
+
+The sample team is Production: Video Director, Camera 1–6 and Graphics 1–3, each with all five
+tiers already planned.
 
 The longer walk-through is in [quickstart.md](specs/001-serve-ready/quickstart.md).
 

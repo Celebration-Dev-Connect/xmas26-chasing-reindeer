@@ -1,11 +1,14 @@
-// A small invented church, so tests run without Planning Center. Uses the demo ids.
+// A small invented church for the rule tests, separate from the sample data.
 
-import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "../src/demo.ts";
 import type { Directory, Person, Position, Team } from "../src/directory.ts";
 
-const { filmLead, productionLead, volunteer, lapsed } = DEMO_PEOPLE;
-const { film, production, kids, security } = DEMO_TEAMS;
-const { camera3, audio, kidsClassLeader } = DEMO_POSITIONS;
+export const FAKE_PEOPLE = { filmLead: "1148", productionLead: "1036", volunteer: "1209", lapsed: "1057" } as const;
+export const FAKE_TEAMS = { production: "2", film: "3", kids: "10", security: "12" } as const;
+export const FAKE_POSITIONS = { audio: "8", kidsClassLeader: "26", camera3: "33" } as const;
+
+const { filmLead, productionLead, volunteer, lapsed } = FAKE_PEOPLE;
+const { film, production, kids, security } = FAKE_TEAMS;
+const { camera3, audio, kidsClassLeader } = FAKE_POSITIONS;
 
 export const PEOPLE: Person[] = [
   { id: filmLead, firstName: "Film", lastName: "Lead" },

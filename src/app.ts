@@ -18,10 +18,11 @@ import { signInPage, type DemoChoice } from "./views/sign-in.ts";
 import { welcomePage } from "./views/welcome.ts";
 
 const DEMO_ABOUT: Record<string, string> = {
-  [DEMO_PEOPLE.volunteer]: "Volunteer, one step short of a Bronze card",
-  [DEMO_PEOPLE.filmLead]: "Leads the Film team",
   [DEMO_PEOPLE.productionLead]: "Leads the Production team",
-  [DEMO_PEOPLE.lapsed]: "Volunteer whose safety training has expired",
+  [DEMO_PEOPLE.volunteer]: "Just starting, one step short of a Bronze card",
+  [DEMO_PEOPLE.midway]: "Part way there, with a Gold card",
+  [DEMO_PEOPLE.veteran]: "Veteran with three Diamond cards",
+  [DEMO_PEOPLE.lapsed]: "Safety training has expired",
 };
 
 export function createApp(db: Db, directory: Directory, options: Partial<RewardsContext> = {}) {
@@ -36,7 +37,7 @@ export function createApp(db: Db, directory: Directory, options: Partial<Rewards
   });
 
   async function demoChoices(): Promise<DemoChoice[]> {
-    const found = await Promise.all(Object.keys(DEMO_ABOUT).map((id) => directory.person(id)));
+    const found = await Promise.all(Object.values(DEMO_PEOPLE).map((id) => directory.person(id)));
     return found.filter((p) => p !== undefined).map((p) => ({ id: p.id, name: fullName(p), about: DEMO_ABOUT[p.id]! }));
   }
 

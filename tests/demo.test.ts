@@ -10,8 +10,11 @@ import { createDirectory } from "../src/directory.ts";
 import * as schema from "../src/schema.ts";
 import { seedIfEmpty } from "../src/seed.ts";
 
-const { volunteer, lapsed, filmLead, productionLead } = DEMO_PEOPLE;
-const { camera3, audio } = DEMO_POSITIONS;
+const { volunteer, veteran, lapsed, productionLead } = DEMO_PEOPLE;
+const { camera3, graphics1, kidsClassLeader } = DEMO_POSITIONS;
+// People outside Production: the Film lead reads, the Kids lead builds.
+const filmLead = "1148";
+const kidsLead = "1022";
 
 const directory = createDirectory();
 let opened: Awaited<ReturnType<typeof openDb>>;
@@ -24,10 +27,9 @@ beforeAll(async () => {
 });
 afterAll(() => opened.close());
 
+// Sets the sign-in cookie directly, so people outside the demo picker can be used too.
 async function as(personId: string) {
-  const agent = request.agent(app);
-  await agent.post("/sign-in").type("form").send({ person: personId }).expect(303);
-  return agent;
+  return request.agent(app).set("Cookie", `sr_person=${personId}`);
 }
 type Agent = Awaited<ReturnType<typeof as>>;
 const form = (agent: Agent, url: string, body: Record<string, string> = {}) => agent.post(url).type("form").send(body);
@@ -62,25 +64,26 @@ describe("demo walk-through", () => {
     expect(me.text.match(/class="card tier-0"/g)).toHaveLength(2);
     expect(me.text).toContain("A reward is waiting");
     expect(me.text).toContain("Run Camera 3 for a full service");
-    expect(me.text).not.toContain("Bronze Audio");
+    expect(me.text).not.toContain("Bronze Graphics");
   });
 
   it("keeps a sealed card private", async () => {
     const ava = await as(volunteer);
-    await form(ava, `/me/cards/${audio}/share`, { on: "true" }).expect(400);
-    expect((await ava.get(`/me/positions/${audio}`)).text).not.toContain("Bronze Audio");
+    await form(ava, `/me/cards/${graphics1}/share`, { on: "true" }).expect(400);
+    expect((await ava.get(`/me/positions/${graphics1}`)).text).not.toContain("Bronze Graphics");
   });
 
-  it("lets the Film lead assign Silver and sign off the last Bronze step", async () => {
-    const lead = await as(filmLead);
-    expect((await lead.get("/lead").expect(200)).text).toContain("Ava Haddad");
+  it("lets the Production lead assign Silver and sign off the last Bronze step", async () => {
+    const zoe = await as(productionLead);
+    const team = (await zoe.get("/lead").expect(200)).text;
+    for (const name of ["Ava Haddad", "Video Director", "Camera 6", "Graphics 3"]) expect(team).toContain(name);
     const silver = await pathFor(camera3, 2);
-    await form(lead, `/lead/people/${volunteer}/paths/${silver.id}/assign`).expect(303);
+    await form(zoe, `/lead/people/${volunteer}/paths/${silver.id}/assign`).expect(303);
     const { bronze, stepId } = await lastBronzeStep();
-    const res = await form(lead, `/lead/people/${volunteer}/paths/${bronze.id}/steps/${stepId}/sign`).expect(303);
+    const res = await form(zoe, `/lead/people/${volunteer}/paths/${bronze.id}/steps/${stepId}/sign`).expect(303);
     expect(res.headers.location).toContain("note=signed");
-    const screen = await lead.get(res.headers.location!).expect(200);
-    expect(screen.text).toContain("Bronze Camera 3 Operator");
+    const screen = await zoe.get(res.headers.location!).expect(200);
+    expect(screen.text).toContain("Bronze Camera 3");
     expect(screen.text).toContain("Assign Gold");
   });
 
@@ -88,9 +91,14 @@ describe("demo walk-through", () => {
     const ava = await as(volunteer);
     const rewards = await openAll(ava);
     expect(rewards.flatMap((r) => r.cards.map((c: { title: string }) => c.title)).sort())
-      .toEqual(["Bronze Audio", "Bronze Camera 3 Operator"]);
-    expect(rewards.flatMap((r) => r.awards)).toContain("Two Teams");
-    expect((await ava.get("/me")).text.match(/class="card tier-1"/g)).toHaveLength(2);
+      .toEqual(["Bronze Camera 3", "Bronze Graphics 1"]);
+    expect((await ava.get("/me")).text.match(/class="card tier-1[ "]/g)).toHaveLength(2);
+  });
+
+  it("shows a veteran's three Diamond cards", async () => {
+    const me = (await (await as(veteran)).get("/me").expect(200)).text;
+    expect(me.match(/class="card tier-5[ "]/g)).toHaveLength(3);
+    for (const title of ["Diamond Video Director", "Diamond Camera 1", "Diamond Camera 2"]) expect(me).toContain(title);
   });
 
   it("counts one check-in a week", async () => {
@@ -104,7 +112,7 @@ describe("demo walk-through", () => {
     await form(ava, `/me/cards/${camera3}/share`, { on: "true" }).expect(303);
     shareLink = /href="(\/share\/[^"]+)"/.exec((await ava.get(`/me/positions/${camera3}`)).text)![1]!;
     const page = await request(app).get(shareLink).expect(200);
-    expect(page.text).toContain("Ava is a Bronze Camera 3 Operator");
+    expect(page.text).toContain("Ava is a Bronze Camera 3<");
     expect(page.text).not.toContain("Haddad");
     expect(page.text).not.toContain("XP");
 
@@ -115,15 +123,15 @@ describe("demo walk-through", () => {
   });
 
   it("lets another team's leader read but not sign", async () => {
-    const zoe = await as(productionLead);
-    expect((await zoe.get("/lookup?q=ava+had")).text).toContain(`/lookup/${volunteer}`);
-    const page = await zoe.get(`/lookup/${volunteer}`).expect(200);
-    expect(page.text).toContain("Bronze Camera 3 Operator");
+    const other = await as(filmLead);
+    expect((await other.get("/lookup?q=ava+had")).text).toContain(`/lookup/${volunteer}`);
+    const page = await other.get(`/lookup/${volunteer}`).expect(200);
+    expect(page.text).toContain("Bronze Camera 3");
     expect(page.text).toContain("Ready");
     expect(page.text).not.toMatch(/\/steps\/\d+\/sign/);
     const { bronze, stepId } = await lastBronzeStep();
-    await form(zoe, `/lead/people/${volunteer}/paths/${bronze.id}/steps/${stepId}/sign`).expect(403);
-    await zoe.get(`/lead/people/${volunteer}/positions/${camera3}`).expect(403);
+    await form(other, `/lead/people/${volunteer}/paths/${bronze.id}/steps/${stepId}/sign`).expect(403);
+    await other.get(`/lead/people/${volunteer}/positions/${camera3}`).expect(403);
   });
 
   it("keeps volunteers out of leader pages and leaders off their own steps", async () => {
@@ -131,15 +139,15 @@ describe("demo walk-through", () => {
     await ava.get("/lead").expect(403);
     await ava.get("/lookup").expect(403);
     await ava.get(`/lead/positions/${camera3}/paths/1`).expect(403);
-    const lead = await as(filmLead);
+    const lead = await as(productionLead);
     const bronze = await pathFor(camera3, 1);
     const [first] = await stepsOf(bronze.id);
-    const res = await form(lead, `/lead/people/${filmLead}/paths/${bronze.id}/steps/${first}/sign`);
+    const res = await form(lead, `/lead/people/${productionLead}/paths/${bronze.id}/steps/${first}/sign`);
     expect(res.status).toBe(400);
   });
 
   it("shows expired safety training, and renewing it restores Ready", async () => {
-    const lead = await as(filmLead);
+    const lead = await as(productionLead);
     const before = await lead.get(`/lookup/${lapsed}`).expect(200);
     expect(before.text).toContain("Needs refresher");
     const action = /action="(\/lead\/people\/\d+\/paths\/\d+\/steps\/\d+\/sign)"/.exec(before.text)![1]!;
@@ -152,7 +160,7 @@ describe("demo walk-through", () => {
   });
 
   it("lets the lead reorder a path for one person", async () => {
-    const lead = await as(filmLead);
+    const lead = await as(productionLead);
     const silver = await pathFor(camera3, 2);
     const ids = await stepsOf(silver.id);
     await form(lead, `/lead/people/${volunteer}/paths/${silver.id}/order`, { stepId: String(ids[0]), move: "last" }).expect(303);
@@ -162,46 +170,46 @@ describe("demo walk-through", () => {
   });
 
   it("undoes a sign-off, removing the card", async () => {
-    const lead = await as(filmLead);
+    const lead = await as(productionLead);
     const { bronze, stepId } = await lastBronzeStep();
     await form(lead, `/lead/people/${volunteer}/paths/${bronze.id}/steps/${stepId}/undo`).expect(303);
     const held = await opened.db.select().from(schema.cards).where(eq(schema.cards.personId, volunteer));
-    expect(held.map((c) => c.positionId)).toEqual([audio]);
+    expect(held.map((c) => c.positionId)).toEqual([graphics1]);
   });
 
   it("builds, copies, shares and publishes a path", async () => {
-    const lead = await as(filmLead);
-    const other = (await directory.positions()).find((p) => p.teamId === "3" && p.id !== camera3)!;
-    await form(lead, `/lead/positions/${other.id}/paths/1`).expect(303);
-    const draft = await pathFor(other.id, 1);
-    await form(lead, `/lead/paths/${draft.id}/publish`).expect(400); // no steps yet
+    const builder = await as(kidsLead);
+    const position = kidsClassLeader;
+    await form(builder, `/lead/positions/${position}/paths/2`).expect(303);
+    const draft = await pathFor(position, 2);
+    await form(builder, `/lead/paths/${draft.id}/publish`).expect(400); // no steps yet
 
-    await form(lead, `/lead/paths/${draft.id}/steps`, { mode: "new", title: "Say <hello>", category: "orientation" }).expect(303);
+    await form(builder, `/lead/paths/${draft.id}/steps`, { mode: "new", title: "Say <hello>", category: "orientation" }).expect(303);
     const [safety] = await opened.db.select().from(schema.steps).where(eq(schema.steps.title, "Yearly safety"));
-    await form(lead, `/lead/paths/${draft.id}/steps`, { mode: "use", stepId: String(safety!.id) }).expect(303);
+    await form(builder, `/lead/paths/${draft.id}/steps`, { mode: "use", stepId: String(safety!.id) }).expect(303);
     const [mine] = await stepsOf(draft.id);
-    await form(lead, `/lead/paths/${draft.id}/steps/${mine}`, { action: "down" }).expect(303);
+    await form(builder, `/lead/paths/${draft.id}/steps/${mine}`, { action: "down" }).expect(303);
     expect(await stepsOf(draft.id)).toEqual([safety!.id, mine]);
-    // Yearly safety belongs to another team, so Film can't rewrite it.
-    await form(lead, `/lead/paths/${draft.id}/steps/${safety!.id}`, { action: "edit", title: "x", category: "skill" }).expect(403);
-    const builder = await lead.get(`/lead/positions/${other.id}/paths/1`).expect(200);
-    expect(builder.text).toContain("Say &#60;hello&#62;");
-    expect(builder.text).not.toContain("<hello>");
-    await form(lead, `/lead/paths/${draft.id}/publish`).expect(303);
+    // Yearly safety belongs to another team, so Kids can't rewrite it.
+    await form(builder, `/lead/paths/${draft.id}/steps/${safety!.id}`, { action: "edit", title: "x", category: "skill" }).expect(403);
+    const page = await builder.get(`/lead/positions/${position}/paths/2`).expect(200);
+    expect(page.text).toContain("Say &#60;hello&#62;");
+    expect(page.text).not.toContain("<hello>");
+    await form(builder, `/lead/paths/${draft.id}/publish`).expect(303);
 
     const source = await pathFor(camera3, 3);
     const sourceSteps = await stepsOf(source.id);
-    expect((await lead.get(`/lead/positions/${other.id}/paths/3?copy=${source.id}`)).text).toContain("Make a copy");
-    await form(lead, `/lead/positions/${other.id}/copy-path`,
+    expect((await builder.get(`/lead/positions/${position}/paths/3?copy=${source.id}`)).text).toContain("Make a copy");
+    await form(builder, `/lead/positions/${position}/copy-path`,
       { tier: "3", source: String(source.id), [`step_${sourceSteps[0]}`]: "copy" }).expect(303);
-    const copied = await stepsOf((await pathFor(other.id, 3)).id);
+    const copied = await stepsOf((await pathFor(position, 3)).id);
     expect(copied).toHaveLength(sourceSteps.length);
     expect(copied[0]).not.toBe(sourceSteps[0]);
     expect(copied.slice(1)).toEqual(sourceSteps.slice(1));
   });
 
   it("answers 404 for things that don't exist", async () => {
-    const lead = await as(filmLead);
+    const lead = await as(productionLead);
     await lead.get("/lookup/999999").expect(404);
     await lead.get("/me/positions/999999").expect(404);
     await lead.get(`/lead/people/${volunteer}/positions/999999`).expect(404);

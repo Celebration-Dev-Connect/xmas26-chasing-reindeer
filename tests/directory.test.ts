@@ -2,21 +2,24 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { openDb } from "../src/db.ts";
 import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "../src/demo.ts";
 import { createDirectory, fullName } from "../src/directory.ts";
-import { seedIfEmpty } from "../src/seed.ts";
 
 const directory = createDirectory();
 
 describe("mock Planning Center", () => {
-  it("knows the demo people, their positions and who leads what", async () => {
+  it("knows the demo people, the Production positions and who leads the team", async () => {
     for (const id of Object.values(DEMO_PEOPLE)) expect(await directory.person(id)).toBeDefined();
+    const production = (await directory.positions()).filter((p) => p.teamId === DEMO_TEAMS.production);
+    expect(production.map((p) => p.name)).toEqual([
+      "Video Director",
+      ...[1, 2, 3, 4, 5, 6].map((n) => `Camera ${n}`),
+      ...[1, 2, 3].map((n) => `Graphics ${n}`),
+    ]);
     const held = (await directory.positionsOf(DEMO_PEOPLE.volunteer)).map((p) => p.id);
-    expect(held).toEqual(expect.arrayContaining([DEMO_POSITIONS.camera3, DEMO_POSITIONS.audio]));
-    const leadersOf = async (id: string) => (await directory.teams()).find((t) => t.id === id)!.leaderIds;
-    expect(await leadersOf(DEMO_TEAMS.film)).toContain(DEMO_PEOPLE.filmLead);
-    expect(await leadersOf(DEMO_TEAMS.production)).toContain(DEMO_PEOPLE.productionLead);
+    expect(held).toEqual(expect.arrayContaining([DEMO_POSITIONS.camera3, DEMO_POSITIONS.graphics1]));
+    const team = (await directory.teams()).find((t) => t.id === DEMO_TEAMS.production)!;
+    expect(team.leaderIds).toEqual([DEMO_PEOPLE.productionLead]);
   });
 
   it("finds people by email and part of a name", async () => {
@@ -25,12 +28,6 @@ describe("mock Planning Center", () => {
     expect((await directory.search("ava had")).map(fullName)).toContain("Ava Haddad");
     expect(await directory.search("  ")).toEqual([]);
     expect(await directory.findByEmail("nobody@example.com")).toBeUndefined();
-  });
-
-  it("can load the sample data", async () => {
-    const opened = await openDb(undefined, "memory://");
-    expect(await seedIfEmpty({ db: opened.db, directory })).toBe(true);
-    await opened.close();
   });
 
   it("leaves no way to call out from the app", () => {

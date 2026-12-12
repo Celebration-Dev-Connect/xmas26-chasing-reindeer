@@ -1,16 +1,29 @@
 // Sample paths and progress for the demo. Loaded once, into empty tables.
 
+import { and, eq, isNull } from "drizzle-orm";
 import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "./demo.ts";
 import type { Db } from "./db.ts";
 import type { Directory } from "./directory.ts";
-import { addMonths, openReward, signOff } from "./rewards.ts";
-import { paths, pathSteps, steps, type Category, type Extra } from "./schema.ts";
+import {
+  addMonths, CATEGORY_XP, checkIn, evaluate, openReward, signOff, type RewardsContext,
+} from "./rewards.ts";
+import {
+  assignments, cardSettings, completions, paths, pathSteps, rewards, steps, xpEvents, type Category, type Extra,
+} from "./schema.ts";
 
 type NewStep = { title: string; category: Category; instructions: string; owner?: string; validMonths?: number };
-/** A step id, and whether it is a checkpoint in this path. */
-type Item = [stepId: number, checkpoint?: "checkpoint"];
+/** A new step or the id of a shared one, optionally marked as a checkpoint. */
+type Item = NewStep | number | [NewStep | number, "checkpoint"];
+type SeededPath = { id: number; tier: number; steps: { id: number; category: Category }[] };
+/** Each position's paths, Bronze first. */
+type Paths = Map<string, SeededPath[]>;
 
 const DAY = 24 * 60 * 60 * 1000;
+
+const s = (title: string, category: Category, instructions: string): NewStep => ({ title, category, instructions });
+const skill = (title: string, how: string) => s(title, "skill", how);
+const milestone = (title: string, how: string) => s(title, "milestone", how);
+const cp = (step: NewStep | number): Item => [step, "checkpoint"];
 
 async function addStep(db: Db, teamId: string, step: NewStep): Promise<number> {
   const { owner, ...values } = step;
@@ -18,76 +31,218 @@ async function addStep(db: Db, teamId: string, step: NewStep): Promise<number> {
   return row!.id;
 }
 
-async function addPath(db: Db, teamId: string, positionId: string, tier: number, list: (NewStep | number | [NewStep | number, "checkpoint"])[]) {
-  const [path] = await db.insert(paths).values({ teamId, positionId, tier, publishedAt: new Date() }).returning();
-  const items: Item[] = [];
-  for (const entry of list) {
-    const [step, mark] = Array.isArray(entry) ? entry : [entry, undefined];
-    const stepId = typeof step === "number" ? step : await addStep(db, teamId, step);
-    await db.insert(pathSteps).values({ pathId: path!.id, stepId, position: items.length, checkpoint: mark === "checkpoint" });
-    items.push([stepId, mark]);
+/** Published paths for one position, one per tier given. */
+async function addPaths(db: Db, all: Paths, teamId: string, positionId: string, tiers: Item[][]) {
+  const made: SeededPath[] = [];
+  for (const [index, list] of tiers.entries()) {
+    const [path] = await db.insert(paths)
+      .values({ teamId, positionId, tier: index + 1, publishedAt: new Date() })
+      .returning();
+    const added: SeededPath["steps"] = [];
+    for (const item of list) {
+      const [step, mark] = Array.isArray(item) ? item : [item, undefined];
+      const id = typeof step === "number" ? step : await addStep(db, teamId, step);
+      const [{ category } = { category: "skill" as Category }] =
+        await db.select({ category: steps.category }).from(steps).where(eq(steps.id, id));
+      await db.insert(pathSteps)
+        .values({ pathId: path!.id, stepId: id, position: added.length, checkpoint: mark === "checkpoint" });
+      added.push({ id, category });
+    }
+    made.push({ id: path!.id, tier: index + 1, steps: added });
   }
-  return { id: path!.id, stepIds: items.map(([stepId]) => stepId) };
+  all.set(positionId, made);
 }
 
-const s = (title: string, category: Category, instructions: string): NewStep => ({ title, category, instructions });
+async function createPaths(db: Db): Promise<Paths> {
+  const { production, kids, security } = DEMO_TEAMS;
+  const at = DEMO_POSITIONS;
+  const all: Paths = new Map();
+  const shared = (step: NewStep) => addStep(db, production, step);
 
-async function createPaths(db: Db) {
-  const { film, production, kids, security } = DEMO_TEAMS;
-  const { camera3, audio, kidsClassLeader } = DEMO_POSITIONS;
-
-  // Church-wide, so one team owns it and every path shares it.
+  // Church-wide, so one team owns it and every Bronze path shares it.
   const safety = await addStep(db, security, {
     title: "Yearly safety", category: "safety", validMonths: 12,
     instructions: "Find the exits, the first aid kit and the fire meeting point. Know who to call.",
   });
+  const meet = await shared(s("Meet the Production team", "orientation", "Say hello and tour the booth."));
 
-  const cameraBronze = await addPath(db, film, camera3, 1, [
-    s("Meet the Film team", "orientation", "Say hello and find out where the gear lives."),
-    [safety, "checkpoint"],
-    s("Power up and check your headset", "skill", "Turn on Camera 3, set white balance and check you can hear the director."),
-    [s("Shadow a service beside Camera 3", "shadowing", "Stand with an operator for a whole service and watch their moves."), "checkpoint"],
-    [s("Run Camera 3 for a full service", "milestone", "You are on the camera. A lead watches and cheers."), "checkpoint"],
-  ]);
-  await addPath(db, film, camera3, 2, [
-    s("Smooth pans and tilts", "skill", "Follow a walking speaker without a bump."),
-    [s("Keep a moving speaker in focus", "skill", "Pull focus while they move towards you and away."), "checkpoint"],
-    s("Take director cues", "skill", "Frame the shot the director asks for before they ask twice."),
-    [s("Run a service without help", "milestone", "A full service with nobody standing beside you."), "checkpoint"],
-  ]);
-  await addPath(db, film, camera3, 3, [
-    s("Frame worship moments", "skill", "Find the hands, the faces and the instruments that tell the story."),
-    [s("Set up and pack down Camera 3", "skill", "From the case to live, and back again."), "checkpoint"],
-    [s("Coach a new volunteer at rehearsal", "milestone", "Show someone the ropes, kindly."), "checkpoint"],
-  ]);
-  await addPath(db, film, camera3, 4, [
-    s("Cover any camera position", "skill", "Run Camera 1 or 2 when someone is away."),
-    [s("Fix a lost video signal", "skill", "Trace the cable, swap it, stay calm."), "checkpoint"],
-    [s("Lead the camera huddle", "milestone", "Brief the team before a service and pray with them."), "checkpoint"],
-  ]);
-  await addPath(db, film, camera3, 5, [
-    s("Train a new operator to Bronze", "milestone", "Walk one person from hello to their first service."),
-    [s("Direct a full rehearsal", "milestone", "Sit in the director's chair and call the shots."), "checkpoint"],
-    [s("Improve the camera guide", "milestone", "Write down what you wish you had known."), "checkpoint"],
+  // Video Director
+  await addPaths(db, all, production, at.videoDirector, [
+    [meet, cp(safety),
+      skill("Learn the switcher and talkback", "Cut between cameras and talk to the crew without tripping over it."),
+      cp(s("Shadow the director for a service", "shadowing", "Sit beside the director and follow every call.")),
+      cp(milestone("Call a full service", "You are directing. A lead sits beside you."))],
+    [skill("Call camera cues calmly", "Ready, then take. Give operators time to get there."),
+      cp(skill("Cut in time with the music", "Change shots on the phrase, not in the middle of it.")),
+      cp(milestone("Direct a service without help", "A whole service with nobody beside you."))],
+    [skill("Plan shots from the run sheet", "Know what each camera does before the service starts."),
+      cp(skill("Run the pre-service camera check", "Every camera framed, focused and matched.")),
+      cp(milestone("Coach a new director", "Talk someone through their first rehearsal."))],
+    [skill("Recover when a camera drops out", "Cover the gap so nobody at home notices."),
+      cp(skill("Direct a special service", "Baptisms, guests and everything that moves.")),
+      cp(milestone("Lead the video huddle", "Brief the crew and pray with them."))],
+    [milestone("Train a new director to Bronze", "Walk one person from hello to their first call."),
+      cp(milestone("Direct the Christmas production", "The big one.")),
+      cp(milestone("Write the directing guide", "Write down what you wish you had known."))],
   ]);
 
-  const audioBronze = await addPath(db, production, audio, 1, [
-    s("Meet the Production team", "orientation", "Say hello and tour the sound desk."),
-    [safety, "checkpoint"],
-    s("Swap batteries and hand out mics", "skill", "Fresh batteries in, right mic to the right person."),
-    [s("Shadow a service at the sound desk", "shadowing", "Watch the levels and ask why they move."), "checkpoint"],
-    [s("Run the soundcheck", "milestone", "Get the band and the speaker sounding great."), "checkpoint"],
+  // Cameras share the basics; each has its own shot.
+  const power = await shared(skill("Power up, white balance and headset", "Camera on, colours right, director in your ear."));
+  const cues = await shared(skill("Take director cues", "Have the shot ready before they ask twice."));
+  const pack = await shared(skill("Set up and pack down a camera", "From the case to live, and back again."));
+  const signal = await shared(skill("Trace a lost video signal", "Check the cable, swap it, stay calm."));
+  const huddle = await shared(milestone("Lead the camera huddle", "Brief the camera crew before a service."));
+  const rehearsal = await shared(milestone("Direct a full rehearsal", "Sit in the director's chair and call the shots."));
+  const cameras = [
+    [at.camera1, "the wide shot from front of house"],
+    [at.camera2, "the close-up on the speaker"],
+    [at.camera3, "the roaming handheld"],
+    [at.camera4, "the stage-left shot"],
+    [at.camera5, "the overhead jib"],
+    [at.camera6, "the crowd and baptism shots"],
+  ] as const;
+  for (const [index, [positionId, shot]] of cameras.entries()) {
+    const name = `Camera ${index + 1}`;
+    await addPaths(db, all, production, positionId, [
+      [meet, cp(safety), power,
+        cp(s(`Shadow a service beside ${name}`, "shadowing", `Watch how the operator handles ${shot}.`)),
+        cp(milestone(`Run ${name} for a full service`, "You are on the camera. A lead watches and cheers."))],
+      [cues, cp(skill(`${name}: nail ${shot}`, "Smooth, level and in focus, every time.")),
+        cp(milestone(`Run ${name} without help`, "A full service with nobody standing beside you."))],
+      [pack, cp(skill(`${name}: tell the story with ${shot}`, "Find the hands and faces that matter.")),
+        cp(milestone(`Coach someone new on ${name}`, "Show someone the ropes, kindly."))],
+      [signal, cp(skill(`${name}: cover a special service`, `Keep ${shot} steady when the plan changes.`)), cp(huddle)],
+      [milestone(`Train a new ${name} operator to Bronze`, "Walk one person from hello to their first service."),
+        cp(milestone(`Write the ${name} shot guide`, `Write down how to get ${shot} right.`)),
+        cp(rehearsal)],
+    ]);
+  }
+
+  // Graphics share the software; each looks after its own content.
+  const load = await shared(skill("Open the slide software and load a service", "Find this week's service and check it."));
+  const typo = await shared(skill("Fix a typo live without anyone noticing", "Edit off screen, then bring it back."));
+  const prepare = await shared(skill("Prepare a service ahead of Sunday", "Everything built and checked by Friday."));
+  const freeze = await shared(skill("Recover when the screen freezes", "Switch to the backup and keep going."));
+  const gfxHuddle = await shared(milestone("Lead the graphics huddle", "Walk the team through the run sheet."));
+  const graphics = [
+    [at.graphics1, "song lyrics"],
+    [at.graphics2, "scripture and sermon slides"],
+    [at.graphics3, "lower thirds and announcements"],
+  ] as const;
+  for (const [index, [positionId, content]] of graphics.entries()) {
+    const name = `Graphics ${index + 1}`;
+    await addPaths(db, all, production, positionId, [
+      [meet, cp(safety), load,
+        cp(s(`Shadow ${name} for a service`, "shadowing", `Watch how ${content} are run.`)),
+        cp(milestone(`Run ${name} for a full service`, "You are on the keys. A lead sits beside you."))],
+      [typo, cp(skill(`${name}: stay ahead of the room`, `Have ${content} up before anyone looks for them.`)),
+        cp(milestone(`Run ${name} without help`, "A full service on your own."))],
+      [prepare, cp(skill(`${name}: design a new look`, `Make ${content} clear from the back row.`)),
+        cp(milestone(`Coach someone new on ${name}`, "Show someone the ropes, kindly."))],
+      [freeze, cp(skill(`${name}: handle a last-minute change`, `Rework ${content} with minutes to go.`)), cp(gfxHuddle)],
+      [milestone(`Train a new ${name} operator to Bronze`, "Walk one person from hello to their first service."),
+        cp(milestone(`Write the ${name} guide`, "Write down what you wish you had known.")),
+        cp(milestone(`${name}: run a Christmas production`, `All the ${content}, on the night.`))],
+    ]);
+  }
+
+  await addPaths(db, all, kids, at.kidsClassLeader, [
+    [s("Meet the Celebration Kids team", "orientation", "Say hello and find your room."),
+      cp(safety),
+      cp(s("Check-in and pick-up rules", "safety", "Who can collect a child, and how you check.")),
+      s("Shadow a Sunday class", "shadowing", "Watch how the leader keeps it fun and calm."),
+      cp(milestone("Lead the lesson activity", "Run the craft or game yourself."))],
   ]);
 
-  await addPath(db, kids, kidsClassLeader, 1, [
-    s("Meet the Celebration Kids team", "orientation", "Say hello and find your room."),
-    [safety, "checkpoint"],
-    [s("Check-in and pick-up rules", "safety", "Who can collect a child, and how you check."), "checkpoint"],
-    s("Shadow a Sunday class", "shadowing", "Watch how the leader keeps it fun and calm."),
-    [s("Lead the lesson activity", "milestone", "Run the craft or game yourself."), "checkpoint"],
-  ]);
+  return all;
+}
 
-  return { cameraBronze, audioBronze };
+type Progress = {
+  personId: string;
+  /** For each position: how many tiers are finished, and how many steps into the next one. */
+  positions: [positionId: string, tiers: number, extraSteps?: number][];
+  /** Days ago the first step was signed. Over 335 and yearly safety is about to expire. */
+  since?: number;
+  /** Weeks in a row checked in, up to last week. */
+  streak?: number;
+  /** A collected frame to put on one card. */
+  frame?: [positionId: string, name: string];
+};
+
+const P = DEMO_POSITIONS;
+const ROSTER: Progress[] = [
+  // Veterans with several Diamond cards
+  { personId: DEMO_PEOPLE.veteran, streak: 6, frame: [P.camera1, "Holly"],
+    positions: [[P.videoDirector, 5], [P.camera1, 5], [P.camera2, 5]] },
+  { personId: "1177", streak: 5, frame: [P.graphics1, "Starlight"],
+    positions: [[P.graphics1, 5], [P.graphics2, 5], [P.graphics3, 3, 1]] },
+  { personId: "1132", streak: 4, frame: [P.camera3, "Snowfall"],
+    positions: [[P.camera3, 5], [P.camera4, 5], [P.camera5, 4, 1]] },
+  // In between
+  { personId: DEMO_PEOPLE.midway, streak: 3, positions: [[P.camera2, 3, 2], [P.camera6, 2]] },
+  { personId: "1101", streak: 2, positions: [[P.graphics1, 4, 1], [P.videoDirector, 2]] },
+  { personId: "1016", positions: [[P.camera1, 2], [P.camera4, 1, 2]] },
+  { personId: "1058", positions: [[P.graphics2, 3, 1], [P.graphics3, 1]] },
+  { personId: "1137", positions: [[P.camera5, 2, 1], [P.graphics3, 1], [P.kidsClassLeader, 1]] },
+  { personId: "1020", since: 345, positions: [[P.camera4, 3], [P.camera6, 1]] },
+  // Just starting (Camera 6 newcomer 1090 has nothing yet)
+  { personId: "1009", positions: [[P.camera5, 0, 3]] },
+  { personId: "1105", positions: [[P.graphics3, 0, 1]] },
+];
+
+const EXTRAS: Extra[] = [
+  { kind: "frame", name: "Starlight" },
+  { kind: "sticker", name: "Coffee hero" },
+  { kind: "note", name: "Sunday is better with you on the team." },
+  { kind: "frame", name: "Holly" },
+  { kind: "sticker", name: "Candy cane" },
+  { kind: "frame", name: "Snowfall" },
+];
+
+/**
+ * Months of history for one person, loaded in bulk. Step XP is written directly; checkpoints, cards,
+ * bonuses and awards come from the same rules a real sign-off uses. Everything is left opened.
+ */
+async function loadHistory(ctx: RewardsContext, all: Paths, person: Progress, today: Date) {
+  const { db } = ctx;
+  const { personId } = person;
+  const leader = DEMO_PEOPLE.productionLead;
+
+  const done = new Map<number, Category>();
+  for (const [positionId, tiers, extraSteps = 0] of person.positions) {
+    const list = all.get(positionId)!;
+    for (const path of list) {
+      if (path.tier > 1 && (path.tier <= tiers || (path.tier === tiers + 1 && extraSteps))) {
+        await db.insert(assignments).values({ personId, pathId: path.id, assignedBy: leader });
+      }
+      const count = path.tier <= tiers ? path.steps.length : path.tier === tiers + 1 ? extraSteps : 0;
+      for (const step of path.steps.slice(0, count)) done.set(step.id, step.category);
+    }
+  }
+
+  for (let week = person.streak ?? 0; week >= 1; week--) {
+    await checkIn({ ...ctx, now: () => new Date(today.getTime() - week * 7 * DAY) }, personId);
+  }
+
+  if (done.size) {
+    const since = person.since ?? 300;
+    const [reward] = await db.insert(rewards).values({ personId }).returning();
+    await db.insert(completions).values([...done.keys()].map((stepId, i) => ({
+      personId, stepId, signedBy: leader, signedTeamId: DEMO_TEAMS.production,
+      // The first two steps (meet the team, yearly safety) share the first day.
+      signedAt: new Date(today.getTime() - (since - Math.floor((Math.max(0, i - 1) * (since - 12)) / done.size)) * DAY),
+    })));
+    await db.insert(xpEvents).values([...done].map(([stepId, category]) => ({
+      personId, amount: CATEGORY_XP[category], sourceKey: `step:${personId}:${stepId}`, rewardId: reward!.id,
+    })));
+    await evaluate(ctx, personId);
+  }
+  await db.update(rewards).set({ openedAt: today }).where(and(eq(rewards.personId, personId), isNull(rewards.openedAt)));
+
+  if (person.frame) {
+    const [positionId, frame] = person.frame;
+    await db.insert(cardSettings).values({ personId, positionId, frame });
+  }
 }
 
 /** Returns false if there was already data. All in one transaction, so a failed run can be retried. */
@@ -96,44 +251,51 @@ export async function seedIfEmpty({ db, directory }: { db: Db; directory: Direct
 
   await db.transaction(async (tx) => {
     const inTx = tx as unknown as Db;
-    const { cameraBronze, audioBronze } = await createPaths(inTx);
-    const { volunteer, lapsed, filmLead, productionLead } = DEMO_PEOPLE;
+    const all = await createPaths(inTx);
+    const { volunteer, lapsed, productionLead } = DEMO_PEOPLE;
 
-    // The first surprise is a frame to try on, and the one left sealed holds a sticker.
-    let surprise: Extra | null = null;
-    const ctx = {
-      db: inTx,
-      directory,
-      drawExtra: () => {
-        const next = surprise;
-        surprise = null;
-        return next;
-      },
-    };
-    const sign = async (personId: string, pathId: number, stepId: number, signerId: string, signedAt: Date) =>
-      (await signOff(ctx, { personId, pathId, stepId, signerId, signedAt })).rewardId;
+    // What the next new reward hides. Nothing is left to chance, so every reset looks the same.
+    const surprises: Extra[] = [];
+    const ctx: RewardsContext = { db: inTx, directory, drawExtra: () => surprises.shift() ?? null };
+    const sign = async (personId: string, path: SeededPath, stepId: number, signedAt: Date) =>
+      (await signOff(ctx, { personId, pathId: path.id, stepId, signerId: productionLead, signedAt })).rewardId;
     const open = async (personId: string, rewardId: number | undefined) => {
       if (rewardId !== undefined) await openReward(ctx, personId, rewardId);
     };
     const daysAgo = (days: number) => new Date(today.getTime() - days * DAY);
 
-    // Finished Camera 3 Bronze 13 months ago, so their yearly safety has run out.
-    for (const stepId of cameraBronze.stepIds) {
-      await open(lapsed, await sign(lapsed, cameraBronze.id, stepId, filmLead, addMonths(today, -13)));
+    for (const person of ROSTER) {
+      // One surprise per weekly check-in, enough to include any frame the person wears.
+      surprises.length = 0;
+      surprises.push(...EXTRAS.slice(0, person.streak ?? 0));
+      if (person.frame && !surprises.some((e) => e.name === person.frame![1])) {
+        surprises[0] = { kind: "frame", name: person.frame[1] };
+      }
+      await loadHistory(ctx, all, person, today);
+      surprises.length = 0;
+    }
+
+    // Silver Camera 3 finished 13 months ago, so their yearly safety has run out.
+    const [bronze, silver] = all.get(P.camera3)!;
+    await inTx.insert(assignments).values({ personId: lapsed, pathId: silver!.id, assignedBy: productionLead });
+    for (const path of [bronze!, silver!]) {
+      for (const step of path.steps) {
+        await open(lapsed, await sign(lapsed, path, step.id, addMonths(today, -13)));
+      }
     }
 
     // One step short of Camera 3 Bronze…
-    surprise = { kind: "frame", name: "Starlight" };
-    for (const [i, stepId] of cameraBronze.stepIds.slice(0, -1).entries()) {
-      await open(volunteer, await sign(volunteer, cameraBronze.id, stepId, filmLead, daysAgo(30 - i * 7)));
+    surprises.push({ kind: "frame", name: "Starlight" });
+    for (const [i, step] of bronze!.steps.slice(0, -1).entries()) {
+      await open(volunteer, await sign(volunteer, bronze!, step.id, daysAgo(30 - i * 7)));
     }
-    // …and has just finished Audio Bronze, with that reward still waiting.
-    const [meet, , ...rest] = audioBronze.stepIds; // the second step is safety, already done
-    const remaining = [meet!, ...rest];
-    for (const [i, stepId] of remaining.entries()) {
+    // …and has just finished Graphics 1 Bronze, with that reward still waiting.
+    const [graphics] = all.get(P.graphics1)!;
+    const remaining = graphics!.steps.slice(2); // the first two are already signed, on Camera 3
+    for (const [i, step] of remaining.entries()) {
       const last = i === remaining.length - 1;
-      if (last) surprise = { kind: "sticker", name: "Golden headset" };
-      const rewardId = await sign(volunteer, audioBronze.id, stepId, productionLead, daysAgo(remaining.length - i));
+      if (last) surprises.push({ kind: "sticker", name: "Golden headset" });
+      const rewardId = await sign(volunteer, graphics!, step.id, daysAgo(remaining.length - i));
       if (!last) await open(volunteer, rewardId);
     }
   });

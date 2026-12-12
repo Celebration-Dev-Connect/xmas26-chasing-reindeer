@@ -6,10 +6,6 @@
   {"id":"5","attributes":{"name":"Electric Guitar","sequence":4},"relationships":{"team":"1"}},
   {"id":"6","attributes":{"name":"Bass","sequence":5},"relationships":{"team":"1"}},
   {"id":"7","attributes":{"name":"Drums","sequence":6},"relationships":{"team":"1"}},
-  {"id":"8","attributes":{"name":"Audio","sequence":0},"relationships":{"team":"2"}},
-  {"id":"9","attributes":{"name":"Lighting","sequence":1},"relationships":{"team":"2"}},
-  {"id":"10","attributes":{"name":"Slides","sequence":2},"relationships":{"team":"2"}},
-  {"id":"11","attributes":{"name":"Stage Manager","sequence":3},"relationships":{"team":"2"}},
   {"id":"12","attributes":{"name":"Camera","sequence":0},"relationships":{"team":"3"}},
   {"id":"13","attributes":{"name":"Director","sequence":1},"relationships":{"team":"3"}},
   {"id":"14","attributes":{"name":"Livestream","sequence":2},"relationships":{"team":"3"}},
@@ -31,5 +27,14 @@
   {"id":"30","attributes":{"name":"Worship","sequence":1},"relationships":{"team":"11"}},
   {"id":"31","attributes":{"name":"Tech","sequence":2},"relationships":{"team":"11"}},
   {"id":"32","attributes":{"name":"Security","sequence":0},"relationships":{"team":"12"}},
-  {"id":"33","attributes":{"name":"Camera 3 Operator","sequence":3},"relationships":{"team":"3"}}
+  {"id":"34","attributes":{"name":"Video Director","sequence":0},"relationships":{"team":"2"}},
+  {"id":"35","attributes":{"name":"Camera 1","sequence":1},"relationships":{"team":"2"}},
+  {"id":"36","attributes":{"name":"Camera 2","sequence":2},"relationships":{"team":"2"}},
+  {"id":"37","attributes":{"name":"Camera 3","sequence":3},"relationships":{"team":"2"}},
+  {"id":"38","attributes":{"name":"Camera 4","sequence":4},"relationships":{"team":"2"}},
+  {"id":"39","attributes":{"name":"Camera 5","sequence":5},"relationships":{"team":"2"}},
+  {"id":"40","attributes":{"name":"Camera 6","sequence":6},"relationships":{"team":"2"}},
+  {"id":"41","attributes":{"name":"Graphics 1","sequence":7},"relationships":{"team":"2"}},
+  {"id":"42","attributes":{"name":"Graphics 2","sequence":8},"relationships":{"team":"2"}},
+  {"id":"43","attributes":{"name":"Graphics 3","sequence":9},"relationships":{"team":"2"}}
 ]

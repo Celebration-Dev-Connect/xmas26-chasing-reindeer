@@ -1,32 +1,34 @@
+// The sample data, loaded from the real invented church. Broken data must block a deploy.
+
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openDb } from "../src/db.ts";
-import { DEMO_PEOPLE, DEMO_POSITIONS } from "../src/demo.ts";
-import type { Directory } from "../src/directory.ts";
-import { openedXp, openReward, signOff } from "../src/rewards.ts";
+import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "../src/demo.ts";
+import { createDirectory, type Directory } from "../src/directory.ts";
+import { openReward, signOff } from "../src/rewards.ts";
 import * as schema from "../src/schema.ts";
 import { seedIfEmpty } from "../src/seed.ts";
-import { fakeDirectory } from "./fake-directory.ts";
+import { positionStatuses } from "../src/view.ts";
 
-const { volunteer, lapsed, filmLead } = DEMO_PEOPLE;
-const { camera3, audio } = DEMO_POSITIONS;
+const { volunteer, midway, veteran, lapsed, productionLead } = DEMO_PEOPLE;
+const { camera3, graphics1 } = DEMO_POSITIONS;
 
 let opened: Awaited<ReturnType<typeof openDb>>;
-const directory = fakeDirectory();
+const directory = createDirectory();
 
 beforeAll(async () => {
   opened = await openDb(undefined, "memory://");
 });
 afterAll(() => opened.close());
 
-const cardsOf = (personId: string) => opened.db.select().from(schema.cards).where(eq(schema.cards.personId, personId));
-const sealed = (personId: string) =>
-  opened.db.select().from(schema.rewards).where(and(eq(schema.rewards.personId, personId), isNull(schema.rewards.openedAt)));
+const tiersOf = async (personId: string) =>
+  (await positionStatuses({ db: opened.db, directory }, personId)).map((p) => p.tier).sort();
+const sealed = () => opened.db.select().from(schema.rewards).where(isNull(schema.rewards.openedAt));
 
 describe("sample data", () => {
   it("leaves nothing behind when loading fails, so it can be retried", async () => {
-    const broken: Directory = { ...directory, positionsOf: async () => { throw new Error("Planning Center is down"); } };
-    await expect(seedIfEmpty({ db: opened.db, directory: broken })).rejects.toThrow("down");
+    const broken: Directory = { ...directory, positionsOf: async () => { throw new Error("lookup failed"); } };
+    await expect(seedIfEmpty({ db: opened.db, directory: broken })).rejects.toThrow("lookup failed");
     expect(await opened.db.select().from(schema.paths)).toHaveLength(0);
   });
 
@@ -35,24 +37,37 @@ describe("sample data", () => {
     expect(await seedIfEmpty({ db: opened.db, directory })).toBe(false);
   });
 
-  it("gives the lapsed volunteer an opened Bronze card despite the expired safety step", async () => {
-    expect((await cardsOf(lapsed)).map((c) => [c.positionId, c.tier])).toEqual([[camera3, 1]]);
-    expect(await sealed(lapsed)).toHaveLength(0);
+  it("publishes all five tiers for every Production position", async () => {
+    const paths = await opened.db.select().from(schema.paths).where(eq(schema.paths.teamId, DEMO_TEAMS.production));
+    expect(paths).toHaveLength(10 * 5);
+    expect(paths.every((p) => p.publishedAt)).toBe(true);
   });
 
-  it("leaves the demo volunteer one sealed Audio card and no Camera 3 card", async () => {
-    expect((await cardsOf(volunteer)).map((c) => c.positionId)).toEqual([audio]);
-    const waiting = await sealed(volunteer);
-    expect(waiting).toHaveLength(1);
-    const before = await openedXp(opened.db, volunteer);
-    expect(before).toBeGreaterThan(0);
+  it("has veterans, people part way and newcomers", async () => {
+    expect(await tiersOf(veteran)).toEqual([5, 5, 5]);
+    expect((await tiersOf("1177")).filter((t) => t === 5)).toHaveLength(2);
+    expect((await tiersOf("1132")).filter((t) => t === 5)).toHaveLength(2);
+    expect(await tiersOf(midway)).toEqual([2, 3]);
+    expect(await tiersOf("1090")).toEqual([0]); // brand new
+    expect(await tiersOf("1009")).toEqual([0]);
+  });
+
+  it("has someone whose safety training has expired, and someone whose is about to", async () => {
+    const statuses = await positionStatuses({ db: opened.db, directory }, lapsed);
+    expect(statuses.map((s) => s.status)).toEqual(["Needs refresher"]);
+    const soon = await positionStatuses({ db: opened.db, directory }, "1020");
+    expect(soon.flatMap((p) => p.paths.flatMap((path) => path.steps.map((s) => s.status)))).toContain("expiring");
+  });
+
+  it("leaves only the demo volunteer with a sealed reward, holding a Graphics card", async () => {
+    const waiting = await sealed();
+    expect(waiting.map((r) => r.personId)).toEqual([volunteer]);
     const got = await openReward({ db: opened.db, directory }, volunteer, waiting[0]!.id);
-    expect(got?.cards).toEqual([{ positionId: audio, tier: 1 }]);
-    expect(got?.awards).toContain("First Card");
+    expect(got?.cards).toEqual([{ positionId: graphics1, tier: 1 }]);
     expect(got?.extra).toEqual({ kind: "sticker", name: "Golden headset" });
   });
 
-  it("is one sign-off away from the Camera 3 Bronze card", async () => {
+  it("is one sign-off away from the demo volunteer's Camera 3 Bronze card", async () => {
     const [bronze] = await opened.db.select().from(schema.paths)
       .where(and(eq(schema.paths.positionId, camera3), eq(schema.paths.tier, 1)));
     const steps = await opened.db.select().from(schema.pathSteps).where(eq(schema.pathSteps.pathId, bronze!.id));
@@ -62,9 +77,8 @@ describe("sample data", () => {
     expect(open).toHaveLength(1);
 
     const ctx = { db: opened.db, directory, drawExtra: () => null };
-    const { rewardId } = await signOff(ctx, { personId: volunteer, pathId: bronze!.id, stepId: open[0]!.stepId, signerId: filmLead });
-    const got = await openReward(ctx, volunteer, rewardId!);
-    expect(got?.cards).toEqual([{ positionId: camera3, tier: 1 }]);
-    expect(got?.awards).toEqual(["Two Teams"]);
+    const { rewardId } = await signOff(ctx,
+      { personId: volunteer, pathId: bronze!.id, stepId: open[0]!.stepId, signerId: productionLead });
+    expect((await openReward(ctx, volunteer, rewardId!))?.cards).toEqual([{ positionId: camera3, tier: 1 }]);
   });
 });

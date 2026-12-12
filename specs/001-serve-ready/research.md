@@ -17,8 +17,9 @@ Checked against a copy of the practice data on 2026-12-12.
 - **Decision** (changed during the build): mock Planning Center inside the app. `src/directory.ts`
   reads the invented records in `pco-data/` and nothing calls any Planning Center, so there are no
   credentials, rate limits or second server. The `Directory` type is the seam for a real client later.
-- **Gap**: The invented church has no `TeamLeader` or `PersonTeamPositionAssignment` records, and
-  no "Camera 3 Operator" position. Add them in `pco-data/services/` and run the PCO `check`.
+- **Sample team** (reworked after the build): `pco-data/` gives Production the positions Video
+  Director, Camera 1–6 and Graphics 1–3, adds `TeamLeader` and `PersonTeamPositionAssignment`
+  records (the invented church had none), and passes the PCO `check`.
 - **Alternatives**: Run the Practice Planning Center beside the app and call it over HTTP (built
   first, then replaced); infer positions from scheduled volunteers (only covers scheduled people).
 

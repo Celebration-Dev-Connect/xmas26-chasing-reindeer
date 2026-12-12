@@ -1,17 +1,16 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { openDb } from "../src/db.ts";
-import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "../src/demo.ts";
 import {
   addMonths, checkIn, currentStreak, evaluate, levelFor, longestStreak, openedXp, openReward, RuleError, signOff,
   stepStatus, undo, weekOf, type RewardsContext,
 } from "../src/rewards.ts";
 import * as schema from "../src/schema.ts";
-import { fakeDirectory } from "./fake-directory.ts";
+import { fakeDirectory, FAKE_PEOPLE, FAKE_POSITIONS, FAKE_TEAMS } from "./fake-directory.ts";
 
-const { volunteer, filmLead, productionLead } = DEMO_PEOPLE;
-const { camera3, audio } = DEMO_POSITIONS;
-const { film, production } = DEMO_TEAMS;
+const { volunteer, filmLead, productionLead } = FAKE_PEOPLE;
+const { camera3, audio } = FAKE_POSITIONS;
+const { film, production } = FAKE_TEAMS;
 
 let opened: Awaited<ReturnType<typeof openDb>>;
 let ctx: RewardsContext;

@@ -1,12 +1,25 @@
 // The invented people and positions the demo is built around (see pco-data/).
 
 export const DEMO_PEOPLE = {
-  filmLead: "1148",
   productionLead: "1036",
   volunteer: "1209", // one step short of Camera 3 Bronze
+  midway: "1213", // Gold Camera 2
+  veteran: "1094", // three Diamond cards
   lapsed: "1057", // yearly safety has expired
 } as const;
 
-export const DEMO_TEAMS = { production: "2", film: "3", kids: "10", security: "12" } as const;
+export const DEMO_TEAMS = { production: "2", kids: "10", security: "12" } as const;
 
-export const DEMO_POSITIONS = { audio: "8", kidsClassLeader: "26", camera3: "33" } as const;
+export const DEMO_POSITIONS = {
+  videoDirector: "34",
+  camera1: "35",
+  camera2: "36",
+  camera3: "37",
+  camera4: "38",
+  camera5: "39",
+  camera6: "40",
+  graphics1: "41",
+  graphics2: "42",
+  graphics3: "43",
+  kidsClassLeader: "26",
+} as const;

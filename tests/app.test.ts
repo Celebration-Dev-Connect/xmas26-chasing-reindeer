@@ -4,9 +4,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { requireLeaderOf, requireUser } from "../src/auth.ts";
 import { openDb, type Db } from "../src/db.ts";
-import { DEMO_PEOPLE, DEMO_TEAMS } from "../src/demo.ts";
 import type { Directory } from "../src/directory.ts";
-import { emailOf, fakeDirectory, PEOPLE } from "./fake-directory.ts";
+import { emailOf, fakeDirectory, PEOPLE, FAKE_PEOPLE, FAKE_TEAMS } from "./fake-directory.ts";
 
 /** Fails the test if anything on it is used. */
 const untouchable = <T>(what: string) =>
@@ -15,7 +14,7 @@ const untouchable = <T>(what: string) =>
 const opened = await openDb(undefined, "memory://");
 const app = createApp(opened.db, fakeDirectory());
 afterAll(() => opened.close());
-const volunteer = PEOPLE.find((p) => p.id === DEMO_PEOPLE.volunteer)!;
+const volunteer = PEOPLE.find((p) => p.id === FAKE_PEOPLE.volunteer)!;
 
 describe("front page", () => {
   it("answers / without the database or Planning Center (the Launchpad health check)", async () => {
@@ -38,7 +37,7 @@ describe("sign-in", () => {
 
   it("signs in a demo person and remembers them", async () => {
     const agent = request.agent(app);
-    const res = await agent.post("/sign-in").type("form").send({ person: DEMO_PEOPLE.volunteer });
+    const res = await agent.post("/sign-in").type("form").send({ person: FAKE_PEOPLE.volunteer });
     expect(res.status).toBe(303);
     expect(res.headers.location).toBe("/me");
     expect((await agent.get("/me")).text).toContain("Demo Volunteer");
@@ -66,11 +65,11 @@ describe("leader check", () => {
   const directory = fakeDirectory();
   const guarded = express().get("/team/:teamId", requireUser(directory),
     requireLeaderOf(directory, (req) => String(req.params.teamId)), (_req, res) => { res.send("ok"); });
-  const as = (id: string) => request(guarded).get(`/team/${DEMO_TEAMS.film}`).set("Cookie", `sr_person=${id}`);
+  const as = (id: string) => request(guarded).get(`/team/${FAKE_TEAMS.film}`).set("Cookie", `sr_person=${id}`);
 
   it("lets the team's leader through and nobody else", async () => {
-    expect((await as(DEMO_PEOPLE.filmLead)).status).toBe(200);
-    expect((await as(DEMO_PEOPLE.productionLead)).status).toBe(403);
-    expect((await as(DEMO_PEOPLE.volunteer)).status).toBe(403);
+    expect((await as(FAKE_PEOPLE.filmLead)).status).toBe(200);
+    expect((await as(FAKE_PEOPLE.productionLead)).status).toBe(403);
+    expect((await as(FAKE_PEOPLE.volunteer)).status).toBe(403);
   });
 });
