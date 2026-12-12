@@ -35,8 +35,9 @@ Run `./launchpad dev` (or open your live link), then pick a demo person on the s
 1. **Ava** (just starting): open the waiting reward.
 2. **Zoe** (Production lead): My team → Ava's Camera 3 → **Sign off** the last Bronze step.
 3. **Ava** again: open the reward for that Bronze card, tap **I served**, and share the card.
-4. **Rachel** (veteran): seven Diamond cards and the Diamond Production Camera Team set. **Lydia** (part way): a Gold card and progress bars.
-5. **Zoe**: Look up → "Kenji Patel". Yearly safety has expired: **Sign again** and they're Ready.
+4. **Emma** (four teams): cards from Production, Celebration Kids, Cafe and Ushers.
+5. **Rachel** (veteran): seven Diamond cards and the Diamond Production Camera Team set. **Lydia** (part way): a Gold card and progress bars.
+6. **Zoe**: Look up → "Kenji Patel". Yearly safety has expired: **Sign again** and they're Ready.
 
 The sample team is Production: Video Director, Camera 1–6 and Graphics 1–3, each with all five
 tiers already planned.

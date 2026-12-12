@@ -10,7 +10,7 @@ import * as schema from "../src/schema.ts";
 import { seedIfEmpty } from "../src/seed.ts";
 import { positionStatuses } from "../src/view.ts";
 
-const { volunteer, midway, veteran, lapsed, productionLead } = DEMO_PEOPLE;
+const { volunteer, midway, multiTeam, veteran, lapsed, productionLead } = DEMO_PEOPLE;
 const { camera3, graphics1 } = DEMO_POSITIONS;
 
 let opened: Awaited<ReturnType<typeof openDb>>;
@@ -50,6 +50,13 @@ describe("sample data", () => {
     expect(await tiersOf(midway)).toEqual([2, 3]);
     expect(await tiersOf("1090")).toEqual([0]); // brand new
     expect(await tiersOf("1009")).toEqual([0]);
+  });
+
+  it("has someone climbing on four teams at once", async () => {
+    const statuses = await positionStatuses({ db: opened.db, directory }, multiTeam);
+    expect(new Set(statuses.map((s) => s.teamName))).toEqual(new Set(["Production", "Celebration Kids", "Cafe", "Ushers"]));
+    const tier = (name: string) => statuses.find((s) => s.positionName === name)!.tier;
+    expect([tier("Usher"), tier("Cashier"), tier("Class Leader"), tier("Camera 5")]).toEqual([3, 1, 1, 2]);
   });
 
   it("has someone whose safety training has expired, and someone whose is about to", async () => {

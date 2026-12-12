@@ -1,6 +1,6 @@
 // Sample paths and progress for the demo. Loaded once, into empty tables.
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, notInArray } from "drizzle-orm";
 import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "./demo.ts";
 import type { Db } from "./db.ts";
 import type { Directory } from "./directory.ts";
@@ -14,7 +14,7 @@ import {
 type NewStep = { title: string; category: Category; instructions: string; owner?: string; validMonths?: number };
 /** A new step or the id of a shared one, optionally marked as a checkpoint. */
 type Item = NewStep | number | [NewStep | number, "checkpoint"];
-type SeededPath = { id: number; tier: number; steps: { id: number; category: Category }[] };
+type SeededPath = { id: number; tier: number; teamId: string; steps: { id: number; category: Category }[] };
 /** Each position's paths, Bronze first. */
 type Paths = Map<string, SeededPath[]>;
 
@@ -48,7 +48,7 @@ async function addPaths(db: Db, all: Paths, teamId: string, positionId: string, 
         .values({ pathId: path!.id, stepId: id, position: added.length, checkpoint: mark === "checkpoint" });
       added.push({ id, category });
     }
-    made.push({ id: path!.id, tier: index + 1, steps: added });
+    made.push({ id: path!.id, tier: index + 1, teamId, steps: added });
   }
   all.set(positionId, made);
 }
@@ -154,7 +154,37 @@ async function createPaths(db: Db): Promise<Paths> {
       cp(milestone("Lead the lesson activity", "Run the craft or game yourself."))],
   ]);
 
+  await addOtherTeams(db, all, safety);
   return all;
+}
+
+/** Cafe and Ushers, so someone can be seen climbing on several teams at once. */
+async function addOtherTeams(db: Db, all: Paths, safety: number) {
+  const { ushers, cafe } = DEMO_TEAMS;
+  const at = DEMO_POSITIONS;
+  await addPaths(db, all, ushers, at.usher, [
+    [s("Meet the Ushers", "orientation", "Say hello and learn the room."),
+      cp(safety),
+      skill("Welcome people and find them a seat", "Smile first, then point the way."),
+      cp(s("Shadow an usher for a service", "shadowing", "Watch how they read the room.")),
+      cp(milestone("Look after a door for a whole service", "Your door, your people."))],
+    [skill("Seat latecomers without a fuss", "Quietly, kindly, near the aisle."),
+      cp(skill("Run the offering", "Everyone covered, nobody rushed.")),
+      cp(milestone("Look after a section on your own", "A whole section, start to finish."))],
+    [skill("Stay calm in a medical moment", "Get help, make space, keep people moving."),
+      cp(skill("Look after a first-time family", "Walk them to Kids and back to their seats.")),
+      cp(milestone("Coach a new usher", "Show them how you do it."))],
+  ]);
+  await addPaths(db, all, cafe, at.cashier, [
+    [s("Meet the Cafe team", "orientation", "Say hello and find the aprons."),
+      cp(safety),
+      skill("Open the till", "Float counted, card reader on."),
+      cp(s("Shadow a shift on the till", "shadowing", "Watch how the queue keeps moving.")),
+      cp(milestone("Run the till on a Sunday", "Your shift. A lead is close by."))],
+    [skill("Keep a rush friendly", "Short queue, warm hello."),
+      cp(skill("Balance the till at close", "Count it, note it, lock it.")),
+      cp(milestone("Open the cafe on your own", "First in, coffee on."))],
+  ]);
 }
 
 type Progress = {
@@ -183,7 +213,9 @@ const ROSTER: Progress[] = [
   { personId: "1101", streak: 2, positions: [[P.graphics1, 4, 1], [P.videoDirector, 2]] },
   { personId: "1016", positions: [[P.camera1, 2], [P.camera4, 1, 2]] },
   { personId: "1058", positions: [[P.graphics2, 3, 1], [P.graphics3, 1]] },
-  { personId: "1137", positions: [[P.camera5, 2, 1], [P.graphics3, 1], [P.kidsClassLeader, 1]] },
+  // Climbing on four teams at once: Production, Celebration Kids, Ushers and Cafe
+  { personId: DEMO_PEOPLE.multiTeam, streak: 4,
+    positions: [[P.camera5, 2, 1], [P.graphics3, 1], [P.kidsClassLeader, 1], [P.usher, 3], [P.cashier, 1, 1]] },
   { personId: "1020", since: 345, positions: [[P.camera4, 3], [P.camera6, 1]] },
   // Just starting (Camera 6 newcomer 1090 has nothing yet)
   { personId: "1009", positions: [[P.camera5, 0, 3]] },
@@ -206,21 +238,25 @@ const EXTRAS: Extra[] = [
 async function loadHistory(ctx: RewardsContext, all: Paths, person: Progress, today: Date) {
   const { db } = ctx;
   const { personId } = person;
-  const leader = DEMO_PEOPLE.productionLead;
+  const teams = await ctx.directory.teams();
+  const leadOf = (teamId: string) => teams.find((t) => t.id === teamId)?.leaderIds[0] ?? DEMO_PEOPLE.productionLead;
+  // A reward already waiting for them stays sealed.
+  const waiting = (await db.select().from(rewards)
+    .where(and(eq(rewards.personId, personId), isNull(rewards.openedAt)))).map((r) => r.id);
 
   const already = new Set(
     (await db.select().from(completions).where(eq(completions.personId, personId))).map((c) => c.stepId),
   );
-  const done = new Map<number, Category>();
+  const done = new Map<number, { category: Category; teamId: string }>();
   for (const [positionId, tiers, extraSteps = 0] of person.positions) {
     const list = all.get(positionId)!;
     for (const path of list) {
       if (path.tier > 1 && (path.tier <= tiers || (path.tier === tiers + 1 && extraSteps))) {
-        await db.insert(assignments).values({ personId, pathId: path.id, assignedBy: leader }).onConflictDoNothing();
+        await db.insert(assignments).values({ personId, pathId: path.id, assignedBy: leadOf(path.teamId) }).onConflictDoNothing();
       }
       const count = path.tier <= tiers ? path.steps.length : path.tier === tiers + 1 ? extraSteps : 0;
       for (const step of path.steps.slice(0, count)) {
-        if (!already.has(step.id)) done.set(step.id, step.category);
+        if (!already.has(step.id)) done.set(step.id, { category: step.category, teamId: path.teamId });
       }
     }
   }
@@ -232,17 +268,20 @@ async function loadHistory(ctx: RewardsContext, all: Paths, person: Progress, to
   if (done.size) {
     const since = person.since ?? 300;
     const [reward] = await db.insert(rewards).values({ personId }).returning();
-    await db.insert(completions).values([...done.keys()].map((stepId, i) => ({
-      personId, stepId, signedBy: leader, signedTeamId: DEMO_TEAMS.production,
+    await db.insert(completions).values([...done].map(([stepId, { teamId }], i) => ({
+      personId, stepId, signedBy: leadOf(teamId), signedTeamId: teamId,
       // The first two steps (meet the team, yearly safety) share the first day.
       signedAt: new Date(today.getTime() - (since - Math.floor((Math.max(0, i - 1) * (since - 12)) / done.size)) * DAY),
     })));
-    await db.insert(xpEvents).values([...done].map(([stepId, category]) => ({
+    await db.insert(xpEvents).values([...done].map(([stepId, { category }]) => ({
       personId, amount: CATEGORY_XP[category], sourceKey: `step:${personId}:${stepId}`, rewardId: reward!.id,
     })));
     await evaluate(ctx, personId);
   }
-  await db.update(rewards).set({ openedAt: today }).where(and(eq(rewards.personId, personId), isNull(rewards.openedAt)));
+  await db.update(rewards).set({ openedAt: today }).where(and(
+    eq(rewards.personId, personId), isNull(rewards.openedAt),
+    waiting.length ? notInArray(rewards.id, waiting) : undefined,
+  ));
 
   if (person.frame) {
     const [positionId, frame] = person.frame;
@@ -271,18 +310,34 @@ async function completeCameraSet(ctx: RewardsContext, today: Date) {
       const added = await db.select({ id: steps.id, category: steps.category }).from(pathSteps)
         .innerJoin(steps, eq(steps.id, pathSteps.stepId))
         .where(eq(pathSteps.pathId, path.id)).orderBy(asc(pathSteps.position));
-      list.push({ id: path.id, tier: path.tier, steps: added });
+      list.push({ id: path.id, tier: path.tier, teamId: path.teamId, steps: added });
     }
     all.set(positionId, list);
   }
   await loadHistory(ctx, all, { personId, positions: rest.map((id) => [id, 5]) }, today);
 }
 
+/** The same kind of top-up for the Cafe and Ushers paths, and the person climbing on four teams. */
+async function addMultiTeamExample(ctx: RewardsContext, today: Date) {
+  const { db } = ctx;
+  const [has] = await db.select().from(paths).where(eq(paths.positionId, P.usher)).limit(1);
+  const [safety] = await db.select().from(steps).where(eq(steps.title, "Yearly safety")).limit(1);
+  if (has || !safety) return;
+
+  const all: Paths = new Map();
+  await addOtherTeams(db, all, safety.id);
+  const positions: Progress["positions"] = [[P.usher, 3], [P.cashier, 1, 1]];
+  await loadHistory(ctx, all, { personId: DEMO_PEOPLE.multiTeam, positions }, today);
+}
+
 /** Returns false if there was already data. All in one transaction, so a failed run can be retried. */
 export async function seedIfEmpty({ db, directory }: { db: Db; directory: Directory }, today = new Date()): Promise<boolean> {
   if ((await db.select().from(paths).limit(1)).length) {
-    await db.transaction((tx) =>
-      completeCameraSet({ db: tx as unknown as Db, directory, drawExtra: () => null }, today));
+    await db.transaction(async (tx) => {
+      const ctx: RewardsContext = { db: tx as unknown as Db, directory, drawExtra: () => null };
+      await completeCameraSet(ctx, today);
+      await addMultiTeamExample(ctx, today);
+    });
     return false;
   }
 
