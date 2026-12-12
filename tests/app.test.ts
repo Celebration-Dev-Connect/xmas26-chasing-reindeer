@@ -1,9 +1,9 @@
 import express from "express";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { requireLeaderOf, requireUser } from "../src/auth.ts";
-import type { Db } from "../src/db.ts";
+import { openDb, type Db } from "../src/db.ts";
 import { DEMO_PEOPLE, DEMO_TEAMS } from "../src/demo.ts";
 import type { Directory } from "../src/directory.ts";
 import { emailOf, fakeDirectory, PEOPLE } from "./fake-directory.ts";
@@ -12,7 +12,9 @@ import { emailOf, fakeDirectory, PEOPLE } from "./fake-directory.ts";
 const untouchable = <T>(what: string) =>
   new Proxy({}, { get: (_t, key) => { throw new Error(`used ${what}.${String(key)}`); } }) as T;
 
-const app = createApp(untouchable<Db>("db"), fakeDirectory());
+const opened = await openDb(undefined, "memory://");
+const app = createApp(opened.db, fakeDirectory());
+afterAll(() => opened.close());
 const volunteer = PEOPLE.find((p) => p.id === DEMO_PEOPLE.volunteer)!;
 
 describe("front page", () => {

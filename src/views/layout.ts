@@ -2,12 +2,24 @@
 
 export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function layout({ title, body, signedInAs }: { title: string; body: string; signedInAs?: string }): string {
-  const account = signedInAs
+/** Who is looking, for the header. */
+export type Viewer = { name: string; leader: boolean };
+
+type Page = { title: string; body: string; viewer?: Viewer; active?: "cards" | "team" | "lookup"; notice?: string };
+
+export function layout({ title, body, viewer, active, notice }: Page): string {
+  const tab = (href: string, key: Page["active"], label: string) =>
+    `<a href="${href}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`;
+  const account = viewer
     ? `<form method="post" action="/sign-out" class="account">
-         <span>${escapeHtml(signedInAs)}</span>
+         <span>${escapeHtml(viewer.name)}</span>
          <button class="quiet" type="submit">Sign out</button>
        </form>`
+    : "";
+  const tabs = viewer
+    ? `<nav class="tabs">${tab("/me", "cards", "My cards")}${
+        viewer.leader ? tab("/lead", "team", "My team") + tab("/lookup", "lookup", "Look up") : ""
+      }</nav>`
     : "";
   return `<!doctype html>
 <html lang="en">
@@ -15,14 +27,18 @@ export function layout({ title, body, signedInAs }: { title: string; body: strin
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(title)} · Serve Ready</title>
+    <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/styles.css" />
+    <script src="/reveal.js" defer></script>
   </head>
   <body>
     <header class="top">
-      <a class="brand" href="/">Serve <em>Ready</em></a>
+      <a class="brand" href="/">Serve Ready</a>
       ${account}
     </header>
+    ${tabs}
     <main>
+${notice ? `<p class="notice" role="status">${escapeHtml(notice)}</p>` : ""}
 ${body}
     </main>
   </body>

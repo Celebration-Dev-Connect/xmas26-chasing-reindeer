@@ -1,0 +1,143 @@
+// The volunteer's own screens.
+
+import { TIER_NAMES } from "../rewards.ts";
+import type { CardView, PersonView } from "../view.ts";
+import { cardHtml, cardTitle } from "./card.ts";
+import { escapeHtml, layout, type Viewer } from "./layout.ts";
+import { button, meter, stepList } from "./parts.ts";
+
+const collectedFrames = (view: PersonView) => [...new Set(view.extras.filter((e) => e.kind === "frame").map((e) => e.name))];
+
+function gift(view: PersonView): string {
+  const [first] = view.waiting;
+  if (first === undefined) return "";
+  const count = view.waiting.length;
+  return `<form method="post" action="/me/rewards/${first}/open" class="gift" data-reward>
+    <span class="present" aria-hidden="true"></span>
+    <div>
+      <p><strong>${count === 1 ? "A reward is waiting" : `${count} rewards are waiting`}</strong></p>
+      <button type="submit">Open it</button>
+    </div>
+  </form>`;
+}
+
+function checkInPanel(view: PersonView): string {
+  const streak = view.streak ? `${view.streak}-week streak` : "Start a streak";
+  return `<section class="panel row">
+    <div><h2>Served this week?</h2><p class="muted">${streak}</p></div>
+    ${view.checkedIn ? `<p class="stamp">Checked in</p>` : button("/me/check-in", "I served")}
+  </section>`;
+}
+
+export function mePage(view: PersonView, viewer: Viewer, notice?: string): string {
+  const toGo = view.nextLevelStart - view.xp;
+  const cards = view.cards.length
+    ? `<div class="deck">${view.cards
+        .map((c) => `<a class="card-link" href="/me/positions/${c.positionId}">${cardHtml(c)}</a>`)
+        .join("")}</div>`
+    : `<p class="panel">No training is set up for your positions yet. Your card shows up here as soon as a lead publishes a path.</p>`;
+  const next = view.nextStep
+    ? `<a class="panel next" href="/me/positions/${view.nextStep.positionId}">
+        <span class="muted">Your next step</span>
+        <strong>${escapeHtml(view.nextStep.step.title)}</strong>
+        <span class="muted">${escapeHtml(cardTitle(view.nextStep.tier, view.nextStep.positionName))}</span>
+      </a>`
+    : "";
+  const awards = view.awards.length
+    ? `<ul class="badges">${view.awards.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ul>`
+    : `<p class="muted">Your first award arrives with your first signed-off step.</p>`;
+  const extras = view.extras.length
+    ? `<ul class="extras">${view.extras
+        .map((e) => `<li class="${e.kind}">${e.kind === "note" ? `“${escapeHtml(e.name)}”` : `${escapeHtml(e.name)} ${e.kind}`}</li>`)
+        .join("")}</ul>`
+    : `<p class="muted">Some rewards hide a frame, a sticker or a note. None found yet.</p>`;
+
+  return layout({
+    title: "My cards",
+    viewer,
+    active: "cards",
+    notice,
+    body: `
+      <h1>Hi, ${escapeHtml(view.person.firstName)}</h1>
+      ${view.teams.length ? `<p class="muted">You serve with ${escapeHtml(view.teams.join(", "))}.</p>` : ""}
+      <section class="level">
+        <p class="level-number">Level ${view.level}</p>
+        ${meter(view.xp - view.levelStart, view.nextLevelStart - view.levelStart, "Progress to the next level")}
+        <p class="muted small">${view.xp} XP, ${toGo} to level ${view.level + 1}</p>
+      </section>
+      ${gift(view)}
+      ${next}
+      <h2>My cards</h2>
+      ${cards}
+      ${checkInPanel(view)}
+      <h2>Awards</h2>
+      ${awards}
+      <h2>Collected</h2>
+      ${extras}`,
+  });
+}
+
+function nextTier(card: CardView): string {
+  if (!card.next) return `<p class="muted">You've earned every tier there is here.</p>`;
+  const name = TIER_NAMES[card.next.tier - 1]!;
+  if (!card.next.assigned) {
+    return `<p class="muted">${name} is next. Ask your ${escapeHtml(card.teamName)} lead to assign it.</p>`;
+  }
+  if (card.next.total && card.next.done === card.next.total) {
+    return `<p>Every ${name} step is done. Open your reward${card.next.tier > card.tier + 1 ? " once the tiers below are finished" : ""}.</p>`;
+  }
+  return `${meter(card.next.done, card.next.total, `Progress to ${name}`)}
+    <p class="muted small">${card.next.done} of ${card.next.total} steps to ${name}</p>`;
+}
+
+function cardControls(view: PersonView, card: CardView): string {
+  const frames = collectedFrames(view);
+  const base = `/me/cards/${card.positionId}`;
+  const picker = frames.length
+    ? `<form method="post" action="${base}/frame" class="panel row">
+        <label for="frame">Frame</label>
+        <select id="frame" name="frame">
+          <option value="none">No frame</option>
+          ${frames.map((f) => `<option${f === card.frame ? " selected" : ""}>${escapeHtml(f)}</option>`).join("")}
+        </select>
+        <button type="submit">Use frame</button>
+      </form>`
+    : "";
+  let share: string;
+  if (!card.tier) {
+    share = `<p class="muted">You can share this card once you've earned Bronze.</p>`;
+  } else if (card.shareToken) {
+    const link = `/share/${encodeURIComponent(card.shareToken)}`;
+    share = `<div class="panel">
+      <p>Anyone with this link can see your card.</p>
+      <p><a href="${link}">See the public card</a></p>
+      <button type="button" data-copy="${link}" hidden>Copy link</button>
+      ${button(`${base}/share`, "Stop sharing", { on: "false" }, "quiet")}
+    </div>`;
+  } else {
+    share = `<p>${button(`${base}/share`, "Share my card", { on: "true" }, "quiet")}</p>`;
+  }
+  return picker + share;
+}
+
+export function positionPage(view: PersonView, card: CardView, viewer: Viewer, notice?: string): string {
+  const tiers = view.paths
+    .filter((p) => p.positionId === card.positionId)
+    .sort((a, b) => a.tier - b.tier)
+    .map((p) => `<h2>${TIER_NAMES[p.tier - 1]}</h2>
+      ${stepList(p.steps, { reached: (id) => view.checkpoints.has(`${p.id}:${id}`) })}`)
+    .join("");
+  return layout({
+    title: card.positionName,
+    viewer,
+    active: "cards",
+    notice,
+    body: `
+      <h1>${escapeHtml(card.positionName)}</h1>
+      <div class="hero-card">${cardHtml(card)}</div>
+      ${gift(view)}
+      ${nextTier(card)}
+      ${cardControls(view, card)}
+      ${tiers}`,
+  });
+}

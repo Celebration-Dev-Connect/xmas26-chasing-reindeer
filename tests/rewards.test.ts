@@ -3,8 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { openDb } from "../src/db.ts";
 import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "../src/demo.ts";
 import {
-  addMonths, evaluate, levelFor, longestStreak, openedXp, openReward, RuleError, signOff, stepStatus,
-  type RewardsContext,
+  addMonths, checkIn, currentStreak, evaluate, levelFor, longestStreak, openedXp, openReward, RuleError, signOff,
+  stepStatus, undo, weekOf, type RewardsContext,
 } from "../src/rewards.ts";
 import * as schema from "../src/schema.ts";
 import { fakeDirectory } from "./fake-directory.ts";
@@ -23,7 +23,7 @@ beforeAll(async () => {
 afterAll(() => opened.close());
 beforeEach(async () => {
   for (const table of [schema.paths, schema.steps, schema.pathSteps, schema.assignments, schema.stepOrder,
-    schema.completions, schema.cards, schema.checkpoints, schema.xpEvents, schema.rewards, schema.awards, schema.checkins]) {
+    schema.completions, schema.cards, schema.cardSettings, schema.checkpoints, schema.xpEvents, schema.rewards, schema.awards, schema.checkins]) {
     await opened.db.delete(table);
   }
 });
@@ -196,5 +196,87 @@ describe("card tiers", () => {
     await path(audio, 1, [a], { draft: true });
     expect(await evaluate(ctx, volunteer)).toBeUndefined();
     expect(await tiers()).toEqual([]);
+  });
+});
+
+describe("undo", () => {
+  const back = (stepId: number, undoneBy: string = filmLead) => undo(ctx, { personId: volunteer, stepId, undoneBy });
+  const count = async (table: typeof schema.rewards | typeof schema.cards | typeof schema.awards | typeof schema.checkpoints) =>
+    (await ctx.db.select().from(table)).length;
+
+  it("takes back everything that depended on the step, and only that", async () => {
+    const [a, b, c] = [await step(), await step(), await step()];
+    const bronze = await path(camera3, 1, [a, b], { checkpoint: [a, b] });
+    const silver = await path(camera3, 2, [c]);
+    await assign(silver);
+    await sign(bronze, a);
+    await sign(silver, c);
+    await sign(bronze, b);
+    expect(await tiers()).toEqual([1, 2]);
+
+    await back(b);
+    expect(await tiers()).toEqual([]); // Silver rested on Bronze
+    expect(await count(schema.checkpoints)).toBe(1); // the one before the undone step stays
+    expect(await totalXp()).toBe(60);
+    expect((await ctx.db.select().from(schema.awards)).map((x) => x.kind)).toEqual(["first-step"]);
+
+    await back(a);
+    await back(c);
+    expect(await totalXp()).toBe(0);
+    expect(await count(schema.awards)).toBe(0);
+    expect(await count(schema.rewards)).toBe(0); // the sealed rewards are gone too
+  });
+
+  it("keeps a card that was earned before the step joined its path", async () => {
+    const [a, later] = [await step(), await step()];
+    const bronze = await path(camera3, 1, [a]);
+    await sign(bronze, a, new Date("2026-01-05T12:00:00Z"));
+    await addSteps(bronze, [later], [], 1);
+    await sign(bronze, later);
+    await back(later);
+    expect(await tiers()).toEqual([1]);
+  });
+
+  it("is only for the team that signed or the team that owns the step", async () => {
+    const a = await step();
+    const bronze = await path(camera3, 1, [a]);
+    await sign(bronze, a);
+    await expect(back(a, productionLead)).rejects.toThrow(RuleError);
+    await expect(back(a, volunteer)).rejects.toThrow(RuleError);
+    expect(await tiers()).toEqual([1]);
+  });
+});
+
+describe("refreshers", () => {
+  it("renews an expired step for 10 XP, once", async () => {
+    const safety = await step("safety", 12);
+    const bronze = await path(camera3, 1, [safety]);
+    await sign(bronze, safety, addMonths(new Date(), -13));
+    const before = await totalXp();
+    expect((await sign(bronze, safety)).rewardId).toBeDefined();
+    expect(await sign(bronze, safety)).toEqual({});
+    expect(await totalXp()).toBe(before + 10);
+    await undo(ctx, { personId: volunteer, stepId: safety, undoneBy: filmLead });
+    expect(await totalXp()).toBe(0);
+    expect(await tiers()).toEqual([]);
+  });
+});
+
+describe("weekly check-in", () => {
+  const on = (moment: string) => checkIn({ ...ctx, now: () => new Date(moment) }, volunteer);
+
+  it("starts weeks on Monday, Edmonton time", () => {
+    expect(weekOf(new Date("2026-12-14T06:59:00Z"))).toBe("2026-12-07"); // Sunday night in Edmonton
+    expect(weekOf(new Date("2026-12-14T07:00:00Z"))).toBe("2026-12-14");
+  });
+
+  it("counts once a week and builds a streak", async () => {
+    expect((await on("2026-12-07T18:00:00Z")).rewardId).toBeDefined();
+    expect(await on("2026-12-09T18:00:00Z")).toEqual({});
+    expect(await totalXp()).toBe(5);
+    for (const day of ["14", "21", "28"]) await on(`2026-12-${day}T18:00:00Z`);
+    expect((await ctx.db.select().from(schema.awards)).map((x) => x.kind)).toEqual(["four-week-streak"]);
+    expect(currentStreak(["2026-12-07", "2026-12-14"], "2026-12-21")).toBe(2); // this week is still open
+    expect(currentStreak(["2026-12-07"], "2026-12-28")).toBe(0);
   });
 });

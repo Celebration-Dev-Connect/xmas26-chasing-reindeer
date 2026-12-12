@@ -19,8 +19,8 @@ Audio Bronze card waiting, all five Camera 3 tiers, a shared yearly safety step 
 completion. See [data-model.md](data-model.md) and
 [contracts/http.md](contracts/http.md).
 
-1. Sign in as the lead; assign the volunteer the Silver path. (Once the path builder exists, edit a
-   Camera 3 step too.)
+1. Sign in as the lead; assign the volunteer the Silver path. Under My team, Training paths, edit a
+   Camera 3 step too.
 2. Sign off the volunteer's last Bronze step.
 3. Sign in as the volunteer (private window). Both positions show "In training"; open the waiting
    rewards and expect XP, awards and the two Bronze cards.

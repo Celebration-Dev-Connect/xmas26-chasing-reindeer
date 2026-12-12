@@ -2,7 +2,8 @@
 // acceptable only because every person here is invented.
 
 import type { Request, RequestHandler, Response } from "express";
-import type { Directory, Person } from "./directory.ts";
+import { fullName, type Directory, type Person } from "./directory.ts";
+import type { Viewer } from "./views/layout.ts";
 
 const COOKIE = "sr_person";
 
@@ -22,6 +23,12 @@ export function signOut(res: Response): void {
 /** The person requireUser found for this request. */
 export const currentPerson = (res: Response) => res.locals.person as Person;
 
+/** The same person, as the page header needs them. */
+export const viewer = (res: Response): Viewer => ({
+  name: fullName(currentPerson(res)),
+  leader: res.locals.leader as boolean,
+});
+
 export function requireUser(directory: Directory): RequestHandler {
   return async (req, res, next) => {
     const id = signedInId(req);
@@ -31,6 +38,7 @@ export function requireUser(directory: Directory): RequestHandler {
       return res.redirect(303, "/sign-in");
     }
     res.locals.person = person;
+    res.locals.leader = (await directory.teams()).some((t) => t.leaderIds.includes(person.id));
     next();
   };
 }
@@ -52,3 +60,9 @@ export function requireLeaderOf(
     next();
   };
 }
+
+/** Use after requireUser: any team's leader may look people up. */
+export const requireAnyLeader: RequestHandler = (_req, res, next) => {
+  if (!res.locals.leader) return res.sendStatus(403);
+  next();
+};

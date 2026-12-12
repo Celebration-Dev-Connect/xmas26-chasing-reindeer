@@ -128,26 +128,26 @@ people can sign in.
 **Independent test**: Sign in as the demo volunteer; cards, next step, completed steps, XP, level and
 awards show, a waiting reward opens once, and its card appears only after opening.
 
-- [ ] T013 [US1] Add a person's view in `src/view.ts`: run `evaluate`, then use `personPaths` and
+- [X] T013 [US1] Add a person's view in `src/view.ts`: run `evaluate`, then use `personPaths` and
   `orderedSteps` from `src/rewards.ts`; the collection also includes every position with an earned
   card, even after leaving the team. Return steps done and next step, and only from opened rewards:
   card tier per position, checkpoints, awards, extras, XP (`openedXp`) and level (`levelFor`,
   `levelStart`)
-- [ ] T014 [US1] Move `GET /me` out of `src/app.ts` and add `GET /me/positions/:positionId` in
+- [X] T014 [US1] Move `GET /me` out of `src/app.ts` and add `GET /me/positions/:positionId` in
   `src/routes/me.ts` and `src/views/me.ts`: the person's teams, card collection, progress to the next
   tier and XP level, awards, waiting rewards, steps by tier with instructions and checkpoints, a plain
   "In training" card for a position with no opened tier, and a friendly empty message when no path
   exists. 404 for a position that is not theirs
-- [ ] T015 [P] [US1] Style the five tier cards (Bronze, Silver, Gold, Emerald, Diamond) with a title
+- [X] T015 [P] [US1] Style the five tier cards (Bronze, Silver, Gold, Emerald, Diamond) with a title
   such as "Diamond Camera 3 Operator", a plain "In training" card, frames (Starlight, Snowfall, Holly)
   and a faded "refresh me" state in `public/styles.css`
-- [ ] T016 [US1] Add `POST /me/rewards/:id/open` in `src/routes/me.ts`, returning `openReward`'s JSON
+- [X] T016 [US1] Add `POST /me/rewards/:id/open` in `src/routes/me.ts`, returning `openReward`'s JSON
   `{xp, levelUp, checkpoints, cards, awards, extra}` (404 when it is not theirs), and a
   flip-and-confetti reveal in `public/reveal.js`; honour reduced motion
-- [ ] T017 [US1] Show collected frames, stickers and notes in `src/views/me.ts`, and add
+- [X] T017 [US1] Show collected frames, stickers and notes in `src/views/me.ts`, and add
   `POST /me/cards/:positionId/frame` (`frame=` a collected frame or `none`, else 403) in
   `src/routes/me.ts`
-- [ ] T018 [US1] Add sharing: `POST /me/cards/:positionId/share` (`on=true|false`) and public
+- [X] T018 [US1] Add sharing: `POST /me/cards/:positionId/share` (`on=true|false`) and public
   `GET /share/:token` in `src/routes/share.ts`, using a random token. The public card shows only first
   name, position, team, highest opened tier and frame, is never faded, and returns 404 when sharing is
   off. A position with no opened tier cannot be shared
@@ -159,19 +159,19 @@ awards show, a waiting reward opens once, and its card appears only after openin
 **Independent test**: Sign off the demo volunteer's last Bronze step; they get a sealed reward with XP
 and a Bronze card. Undo removes it.
 
-- [ ] T019 [US2] Add `undo` in `src/rewards.ts`, allowed for leaders of `signed_team_id` or of the
+- [X] T019 [US2] Add `undo` in `src/rewards.ts`, allowed for leaders of `signed_team_id` or of the
   step's owning team: delete the completion and its XP, checkpoints that needed it, card tiers on any
   path that used that step plus all higher tiers of those positions and their bonuses, recheck awards,
   and delete rewards left empty. Turn off sharing for a position left with no opened card, and remove
   a frame from a card if it is no longer collected
-- [ ] T020 [US2] Test in `tests/rewards.test.ts` what is not covered yet: a sealed card is hidden from
+- [X] T020 [US2] Test in `tests/rewards.test.ts` what is not covered yet: a sealed card is hidden from
   the volunteer, and undo removes everything that depended on the step
-- [ ] T021 [US2] Add `GET /lead`, `GET /lead/people/:personId/positions/:positionId` and
+- [X] T021 [US2] Add `GET /lead`, `GET /lead/people/:personId/positions/:positionId` and
   `POST /lead/people/:personId/paths/:pathId/steps/:stepId/sign` and `/undo` in `src/routes/lead.ts`
   and `src/views/lead.ts`, with large tap targets. Only leaders of the path's team see and sign
   (`requireLeaderOf`); the owning team of a shared step may also post an undo. Turn `RuleError` into a
   400 with its message in `src/app.ts`, and link to `/lead` from `src/views/layout.ts` for leaders
-- [ ] T022 [US2] Add `POST /lead/people/:personId/paths/:pathId/assign` (tiers 2–5, published paths
+- [X] T022 [US2] Add `POST /lead/people/:personId/paths/:pathId/assign` (tiers 2–5, published paths
   only, leaders of the path's team, 400 unless the person holds the position) in `src/routes/lead.ts`
   with a button on the sign-off screen; run `evaluate` after it
 
@@ -182,10 +182,10 @@ and a Bronze card. Undo removes it.
 **Independent test**: As a lead of another team, search part of a name and see status and tier per
 position with no sign-off buttons.
 
-- [ ] T023 [US3] Add `positionStatus` in `src/view.ts`: Needs Refresher if a step behind an earned
+- [X] T023 [US3] Add `positionStatus` in `src/view.ts`: Needs Refresher if a step behind an earned
   card expired, else Ready if it has a card, else In Progress. Count cards whether or not their reward
   is opened, including positions the person has left
-- [ ] T024 [US3] Add `GET /lookup?q=` and `GET /lookup/:personId` in `src/routes/lookup.ts` and
+- [X] T024 [US3] Add `GET /lookup?q=` and `GET /lookup/:personId` in `src/routes/lookup.ts` and
   `src/views/lookup.ts`: status, highest tier, and read-only published steps with who signed and when.
   Leaders of any team only (add `requireAnyLeader` in `src/auth.ts`), linked from
   `src/views/layout.ts`
@@ -196,11 +196,11 @@ position with no sign-off buttons.
 
 **Independent test**: Check in twice in one week; only the first gives a reward.
 
-- [ ] T025 [US6] Add `checkIn` in `src/rewards.ts`: once per Monday–Sunday week in America/Edmonton
+- [X] T025 [US6] Add `checkIn` in `src/rewards.ts`: once per Monday–Sunday week in America/Edmonton
   (`week` is the Monday as YYYY-MM-DD), 5 XP in a sealed reward with a possible extra, streak count
   from `longestStreak`'s rule, Four-Week Streak award; a missed week resets the streak and removes
   nothing
-- [ ] T026 [US6] Add `POST /me/check-in` in `src/routes/me.ts` and a button with the streak in
+- [X] T026 [US6] Add `POST /me/check-in` in `src/routes/me.ts` and a button with the streak in
   `src/views/me.ts`
 
 **Checkpoint**: MVP is demoable. Deploy.
@@ -212,15 +212,15 @@ position with no sign-off buttons.
 **Independent test**: Build a 5-step path, "use shared" one step from another team, assign it, and
 see it in the volunteer's collection.
 
-- [ ] T027 [US4] Create `src/paths.ts`: create a draft path per position and tier; publish it (needs a
+- [X] T027 [US4] Create `src/paths.ts`: create a draft path per position and tier; publish it (needs a
   step, one-way); add, edit (title, category, instructions, `valid_months`), move, checkpoint and
   archive steps (never delete); only the owning team edits a step; XP comes from the category; "use
   shared" links the step, "make a copy" creates a new one; copy another team's path, as a draft,
   choosing use or copy per step
-- [ ] T028 [US4] Add the builder routes `GET /lead/positions/:positionId/paths/:tier`,
+- [X] T028 [US4] Add the builder routes `GET /lead/positions/:positionId/paths/:tier`,
   `POST /lead/paths/:pathId/publish`, `.../steps`, `.../steps/:stepId` and
   `POST /lead/positions/:positionId/copy-path` in `src/routes/builder.ts` and `src/views/builder.ts`
-- [ ] T029 [US4] Add `POST /lead/people/:personId/paths/:pathId/order` (move up, down or last; never
+- [X] T029 [US4] Add `POST /lead/people/:personId/paths/:pathId/order` (move up, down or last; never
   waives a step) in `src/routes/lead.ts`, using `step_order`; run `evaluate` after it
 
 ## Phase 9: US5 - Refreshers (P3)
@@ -230,15 +230,15 @@ see it in the volunteer's collection.
 **Independent test**: The 13-month-old completion shows Needs Refresher and a faded card; signing
 again restores Ready and pays 10 XP.
 
-- [ ] T030 [US5] In `src/rewards.ts`, let `signOff` renew an expiring or expired step: update signer,
+- [X] T030 [US5] In `src/rewards.ts`, let `signOff` renew an expiring or expired step: update signer,
   team and date, pay 10 XP once per renewal, and run `evaluate`
-- [ ] T031 [US5] Show expiring and expired steps and the faded card in `src/views/me.ts`,
+- [X] T031 [US5] Show expiring and expired steps and the faded card in `src/views/me.ts`,
   `src/views/lead.ts` and `src/views/lookup.ts`, with a re-sign button on the lead and lookup screens
   for the team's leader
 
 ## Phase 10: Polish
 
-- [ ] T032 Update the file table in `README.md` to match the real files
+- [X] T032 Update the file table in `README.md` to match the real files
 - [ ] T033 Run `./launchpad test`, walk through [quickstart.md](quickstart.md) on a phone, fix what
   breaks, then `./launchpad deploy`
 

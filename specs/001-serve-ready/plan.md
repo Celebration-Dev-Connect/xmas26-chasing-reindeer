@@ -66,13 +66,14 @@ src/
 ├── db.ts, schema.ts         # tables (replaces the guestbook)
 ├── directory.ts             # the Planning Center mock: people, teams, positions, leaders
 ├── rewards.ts               # sign-off, XP, tiers, awards, sealed rewards, check-in
-├── paths.ts                 # build, copy, share and reorder paths
+├── paths.ts                 # build, copy, share, assign and reorder paths
+├── view.ts                  # what each screen shows; hides what is still sealed
 ├── seed.ts                  # demo paths and progress
-├── routes/                  # me.ts, lead.ts, lookup.ts, share.ts, builder.ts
-└── views/                   # layout.ts and one render file per screen
+├── routes/                  # me.ts, lead.ts, lookup.ts, share.ts, builder.ts, http.ts (helpers)
+└── views/                   # layout.ts, card.ts, parts.ts and one render file per screen
 public/                      # styles.css (card tiers, animations), reveal.js
 pco-data/                    # invented church, with positions and leaders added
-tests/                       # app, pco, rewards
+tests/                       # app, directory, rewards, seed, demo walk-through
 ```
 
 Reward logic and seeding take the directory as a parameter, so tests can pass a stand-in without

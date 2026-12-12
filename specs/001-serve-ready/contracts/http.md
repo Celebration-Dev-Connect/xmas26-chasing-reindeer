@@ -41,6 +41,7 @@ action returns 403; an unknown id returns 404.
 | `POST /lead/people/:personId/paths/:pathId/assign` | Give a tier 2–5 path |
 | `POST /lead/people/:personId/paths/:pathId/order` | Move a step up, down or last |
 | `GET /lead/positions/:positionId/paths/:tier` | Path builder |
+| `POST /lead/positions/:positionId/paths/:tier` | Start an empty draft |
 | `POST /lead/paths/:pathId/publish` | Publish a draft; 400 if it has no steps |
 | `POST /lead/paths/:pathId/steps` | Add a new, shared (`use`) or copied (`copy`) step |
 | `POST /lead/paths/:pathId/steps/:stepId` | Edit, move, checkpoint or archive |

@@ -22,63 +22,54 @@ other's training, and a leader on a Sunday morning can't tell what a volunteer i
 
 Built for Team Leads on every serving team (production, kids, hospitality, parking…) and for new and
 existing volunteers. Planning Center stays the source of people and teams; this only tracks training.
+(The prototype mocks Planning Center with an invented church and never contacts the real one.)
 
 Full details: [feature spec](specs/001-serve-ready/spec.md)
 
 ---
 
-## Your app in one minute
+## Try it (3 minutes)
 
-This is a small working website: a page with a guestbook that saves messages to a database.
-You'll change it into your project, one small step at a time. It's written in TypeScript
-(JavaScript with labels on the data) using **Express**, a popular tool for building web servers.
+Run `./launchpad dev` (or open your live link), then pick a demo person on the sign-in page.
 
-| File | What it does | Change it when you want to… |
-|---|---|---|
-| `src/theme.ts` | Every word on the starter page | Change the title, greeting, or text |
-| `src/app.ts` | The pages and the addresses your app answers (`/`, `/entries`, `/api/…`) | Change the page layout, or add a new page |
-| `src/entries.ts` | Saving and reading guestbook messages | Change what gets saved or how it's listed |
-| `src/schema.ts` and `src/db.ts` | The database tables | Save a new kind of thing |
-| `tests/` | Small checks that run before every deploy | Make sure something keeps working |
-| `Dockerfile` | How the Launchpad packages your app to put it online | Usually never |
+1. **Ava** (volunteer): open the waiting reward.
+2. **Peter** (Film lead): My team → Ava's Camera 3 Operator → **Sign off** her last Bronze step.
+3. **Ava** again: open the reward for her Bronze card, tap **I served**, and share the card.
+4. **Zoe** (Production lead): Look up → "Ava". Status visible, no sign-off buttons on Film steps.
+5. **Peter**: Look up → "Kenji". Yearly safety has expired: **Sign again** and Kenji is Ready.
 
-**Words you'll see:** a *route* is an address your app answers, like `/` (the home page) or
-`/api/entries`. A *database table* is like a spreadsheet tab: columns, and one row per thing saved.
+The longer walk-through is in [quickstart.md](specs/001-serve-ready/quickstart.md).
 
-## Your first change (about 5 minutes)
+## How it works
 
-1. Run `./launchpad dev` and open <http://localhost:8080>. You'll see the starter page.
-2. Open `src/theme.ts`, change `greeting` to anything you like, and save the file.
-3. Refresh the browser. Your words are there (the app restarts on its own when you save).
-4. Save it to GitHub, so your team and the Launchpad can see it:
+One small web server (Express, TypeScript run directly by Node) that draws the pages itself.
 
-   ```sh
-   git add -A
-   git commit -m "feat: our own greeting"
-   git push
-   ```
+| File | What it does |
+|---|---|
+| `src/app.ts` | Puts the app together: sign-in and the page routes |
+| `src/routes/` | What each address does: `me`, `lead`, `lookup`, `builder`, `share` |
+| `src/views/` | The pages and the card design |
+| `src/rewards.ts` | The game: sign-off, XP, checkpoints, tiers, awards, sealed rewards, undo, check-in |
+| `src/paths.ts` | Building, copying, sharing, assigning and reordering training paths |
+| `src/view.ts` | Gathers what each screen shows, hiding what's still sealed |
+| `src/directory.ts` | The Planning Center mock: people, teams, positions and leaders |
+| `src/schema.ts`, `src/db.ts` | The database tables |
+| `src/seed.ts` | The sample paths and progress |
+| `public/` | Styles and the reward reveal |
+| `pco-data/` | The invented church |
+| `tests/` | Checks that run before every deploy, including the demo walk-through |
 
-5. Put it online: `./launchpad deploy` (or **Actions → Deploy → Run workflow** on GitHub). About
-   4–5 minutes later you get a link. Open it on your phone and show a host! 🎉
+## Changing things
 
-## Next steps, in small bites
+- **Words or layout:** `src/views/`. **Colours and card designs:** `public/styles.css`.
+- **XP values, tier bonuses, awards, surprises:** the constants at the top of `src/rewards.ts`.
+- **A new database field:** change `src/schema.ts` and `src/db.ts`, and bump `SCHEMA_VERSION`. The
+  training data is dropped and reloaded from the samples on the next start.
+- **Start the data over on your laptop:** stop the app and delete `.data/`.
+- **Put it online:** commit, `git push`, then `./launchpad deploy` (or **Actions → Deploy → Run
+  workflow**). It takes about 5 minutes.
 
-- **Add a field to the form** (e.g. "favourite carol"): add an `<input name="carol">` in
-  `src/app.ts`, a `carol` column in `src/schema.ts`, and the same column in the
-  `CREATE TABLE` in `src/db.ts`. Pass it through in `src/entries.ts`. A table that already
-  exists doesn't get new columns by itself: on your laptop delete the `.data` folder, and if
-  you've already deployed, ask a host to reset your team's database (made-up data only, so
-  nothing is lost).
-- **Add a new page**: copy the `app.get("/", …)` block in `src/app.ts`, change `"/"` to
-  `"/about"`, and change what it sends.
-- **Save a new kind of thing** (e.g. teams, tags, notes): add a table in `src/schema.ts` and a
-  matching `CREATE TABLE` in `src/db.ts`, then copy `src/entries.ts` as a pattern.
-- **Use the data from JavaScript in the browser**: `/api/entries` gives the saved messages as JSON.
-- **Planning Center data** is mocked: the app reads the invented records in `pco-data/` and never
-  contacts Planning Center. Never put the church's real data there.
-
-Your database is saved in `.data/` on your laptop. When deployed, your team gets its own real
-database automatically. **Use made-up data only:** your app's link is public.
+**Use made-up data only:** your app's link is public, and demo sign-in has no passwords.
 
 ## Tests
 
@@ -92,4 +83,4 @@ failed. If you changed something on purpose, update that check to match.
 - `./launchpad status` shows your recent deploys. `./launchpad logs` shows what your live app
   printed.
 - Wave a host over. Asking early is how this day is supposed to work. 🙂
-- Using an AI coding tool? It reads `AGENTS.md`. Optional: everything here works by hand too.
+- Using an AI coding tool? It reads `AGENTS.md`.
