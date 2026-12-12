@@ -3,7 +3,7 @@
 
 import { and, asc, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 import type { Db } from "./db.ts";
-import type { Directory } from "./directory.ts";
+import { ledBy, type Directory } from "./directory.ts";
 import {
   assignments, awards, cards, cardSettings, checkins, checkpoints, completions, paths, pathSteps, rewards, stepOrder,
   steps, xpEvents, type Category, type Extra,
@@ -295,6 +295,7 @@ export async function undo(
 ): Promise<void> {
   const teams = await ctx.directory.teams();
   const leads = (teamId: string) => teams.find((t) => t.id === teamId)?.leaderIds.includes(undoneBy) ?? false;
+  const parts = (await ledBy(ctx.directory, undoneBy)).filter((led) => !led.whole);
 
   await forPerson(ctx.db, personId, async (tx) => {
     const done = and(eq(completions.personId, personId), eq(completions.stepId, stepId));
@@ -303,9 +304,8 @@ export async function undo(
     const [step] = await tx.select().from(steps).where(eq(steps.id, stepId));
     if (!leads(completion.signedTeamId) && !leads(step!.ownerTeamId)) {
       // Or someone who leads just one of the positions that team signed it for.
-      const theirs = teams.flatMap((t) => (t.positionLeads ?? [])
-        .filter((l) => l.personId === undoneBy && t.id === completion.signedTeamId)
-        .flatMap((l) => l.positionIds));
+      const theirs = parts.filter((led) => led.team.id === completion.signedTeamId)
+        .flatMap((led) => led.positions.map((p) => p.id));
       const inTheirs = theirs.length
         ? await tx.select().from(pathSteps).innerJoin(paths, eq(paths.id, pathSteps.pathId))
             .where(and(eq(pathSteps.stepId, stepId), inArray(paths.positionId, theirs)))

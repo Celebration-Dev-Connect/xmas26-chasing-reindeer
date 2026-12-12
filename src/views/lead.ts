@@ -5,6 +5,7 @@ import type { Person, Position, Team } from "../directory.ts";
 import { fullName } from "../directory.ts";
 import type { PathView, PositionStatus, StepView } from "../view.ts";
 import { positionSets } from "../sets.ts";
+import type { Scope } from "../team-paths.ts";
 import { cardHtml } from "./card.ts";
 import { setChips } from "./sets.ts";
 import { escapeHtml, layout, type Viewer } from "./layout.ts";
@@ -22,6 +23,8 @@ export type TeamSummary = {
   team: Team;
   /** What this lead calls it: the team, or their part of it. */
   title: string;
+  /** Who they could add a team path for. */
+  scopes: Scope[];
   members: { person: Person; positions: Position[]; cells: Map<string, Cell> }[];
   positions: { position: Position; tiers: ("published" | "draft" | undefined)[] }[];
 };
@@ -40,6 +43,26 @@ function trackerCell(person: Person, position: Position, cell: Cell): string {
   </a>`;
 }
 
+/** Under a team path's name: who it's for. */
+const forWhom = (position: Position) =>
+  position.shared ? `<span class="for-whom">${escapeHtml(position.shared.who)}</span>` : "";
+
+function addTeamPath({ team, scopes }: TeamSummary): string {
+  if (!scopes.length) return "";
+  const id = escapeHtml(team.id);
+  return `<form class="panel team-path" method="post" action="/lead/teams/${id}/paths">
+    <h3>Add a team path</h3>
+    <p class="muted small">Training that several positions share. It has its own card.</p>
+    <label for="name-${id}">Name</label>
+    <input id="name-${id}" name="name" maxlength="40" required />
+    <label for="for-${id}">Who's it for?</label>
+    <select id="for-${id}" name="family">
+      ${scopes.map((s) => `<option value="${escapeHtml(s.family ?? "")}">${escapeHtml(s.who)}</option>`).join("")}
+    </select>
+    <button type="submit">Add team path</button>
+  </form>`;
+}
+
 function tracker({ team, members, positions }: TeamSummary): string {
   if (!members.length) return `<p class="panel">No one serves here yet. People appear here when they join.</p>`;
   const rows = members.map(({ person, positions: held, cells }) => {
@@ -54,7 +77,7 @@ function tracker({ team, members, positions }: TeamSummary): string {
     return `<tr><th scope="row">${escapeHtml(fullName(person))}${setChips(sets)}</th>${tds}</tr>`;
   });
   return `<div class="sheet"><table class="matrix tracker">
-    <thead><tr><th scope="col">Person</th>${positions.map((p) => `<th scope="col">${escapeHtml(p.position.name)}</th>`).join("")}</tr></thead>
+    <thead><tr><th scope="col">Person</th>${positions.map((p) => `<th scope="col">${escapeHtml(p.position.name)}${forWhom(p.position)}</th>`).join("")}</tr></thead>
     <tbody>${rows.join("")}</tbody>
   </table></div>`;
 }
@@ -67,7 +90,7 @@ function plans({ positions }: TeamSummary): string {
         <span class="cell-position">${name}</span>
         <span>${state === "published" ? "Published" : state === "draft" ? "Draft" : "+ Add"}</span></a></td>`;
     }).join("");
-    return `<tr><th scope="row">${escapeHtml(position.name)}</th>${cells}</tr>`;
+    return `<tr><th scope="row">${escapeHtml(position.name)}${forWhom(position)}</th>${cells}</tr>`;
   });
   return `<div class="sheet"><table class="matrix plans">
     <thead><tr><th scope="col">Position</th>${TIER_NAMES.map((name) => `<th scope="col">${name}</th>`).join("")}</tr></thead>
@@ -81,7 +104,8 @@ export function teamPage(teams: TeamSummary[], viewer: Viewer): string {
       ${tracker(summary)}
       <h2>Training paths</h2>
       <p class="muted">Tap a tier to build or edit its path.</p>
-      ${plans(summary)}`);
+      ${plans(summary)}
+      ${addTeamPath(summary)}`);
   return layout({ title: "My team", viewer, active: "team", wide: true, body: `<h1>My team</h1>${sections.join("")}` });
 }
 

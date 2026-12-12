@@ -6,6 +6,7 @@ import { assignPath, getPath, moveForPerson, publishedPaths, type Path } from ".
 import { personPaths, signOff, undo, type RewardsContext } from "../rewards.ts";
 import { paths as pathTable } from "../schema.ts";
 import { positionStatuses, stepViews, type PathView } from "../view.ts";
+import { scopesFor } from "../team-paths.ts";
 import { signOffPage, teamPage, type TeamSummary } from "../views/lead.ts";
 import { intParam, noteFrom, notFound } from "./http.ts";
 
@@ -20,7 +21,9 @@ export function leadRoutes(ctx: RewardsContext): Router {
     if (!mine.length) return res.sendStatus(403);
 
     const summaries: TeamSummary[] = [];
-    for (const { team, name, whole, positions } of mine) {
+    const everyPosition = await directory.positions();
+    for (const led of mine) {
+      const { team, name, whole, positions } = led;
       const shown = new Set(positions.map((p) => p.id));
       const live = positions.length
         ? await db.select().from(pathTable)
@@ -51,6 +54,7 @@ export function leadRoutes(ctx: RewardsContext): Router {
       summaries.push({
         team,
         title: name,
+        scopes: scopesFor(led, everyPosition),
         members: members.sort((a, b) => a.person.firstName.localeCompare(b.person.firstName)),
         positions: positions.map((position) => ({
           position,

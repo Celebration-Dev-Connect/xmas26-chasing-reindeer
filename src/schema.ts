@@ -143,3 +143,12 @@ export const demoPeople = pgTable("demo_people", {
   positionId: text("position_id").notNull(),
   createdAt: time("created_at").notNull().defaultNow(),
 });
+
+/** Training for a team rather than a position. Its paths use "t<id>" as their position id. */
+export const teamPaths = pgTable("team_paths", {
+  id: serial("id").primaryKey(),
+  teamId: text("team_id").notNull(),
+  name: text("name").notNull(),
+  family: text("family"), // "Camera" for every Camera position; null for the whole team
+  createdAt: time("created_at").notNull().defaultNow(),
+});

@@ -11,9 +11,11 @@ import {
 } from "./rewards.ts";
 import {
   checkins,
+  teamPaths,
   assignments, cards, cardSettings, completions, paths, pathSteps, rewards, steps, xpEvents, type Category, type Extra,
 } from "./schema.ts";
 import { monthOf, weekOf } from "./rhythm.ts";
+import { teamPathId } from "./team-paths.ts";
 
 type NewStep = { title: string; category: Category; instructions: string; owner?: string; validMonths?: number };
 /** A new step or the id of a shared one, optionally marked as a checkpoint. */
@@ -353,6 +355,30 @@ async function addSatInWeeks(db: Db, today: Date) {
   }
 }
 
+/**
+ * An example team path for every camera, left as a draft so publishing it can be part of a demo and
+ * nobody's cards change until then.
+ */
+async function addCameraTechniques(db: Db) {
+  const teamId = DEMO_TEAMS.production;
+  const [mine] = await db.select().from(teamPaths).where(eq(teamPaths.teamId, teamId)).limit(1);
+  if (mine) return; // the lead has made their own
+  const [row] = await db.insert(teamPaths).values({ teamId, name: "Camera Techniques", family: "Camera" }).returning();
+  const [path] = await db.insert(paths).values({ positionId: teamPathId(row!.id), teamId, tier: 1 }).returning();
+  const lessons: [title: string, instructions: string][] = [
+    ["Rule of thirds", "Put the eyes on the top third line, not in the middle."],
+    ["Headroom and lead room", "A little space above, more in the direction they're facing."],
+    ["Smooth pans and tilts", "Start slow, move evenly, land gently."],
+    ["Pull focus on a moving speaker", "Keep the eyes sharp as they walk."],
+  ];
+  for (const [position, [title, instructions]] of lessons.entries()) {
+    const [step] = await db.insert(steps)
+      .values({ ownerTeamId: teamId, title, instructions, category: "skill" }).returning();
+    await db.insert(pathSteps)
+      .values({ pathId: path!.id, stepId: step!.id, position, checkpoint: position === lessons.length - 1 });
+  }
+}
+
 /** Everything a brand new database starts with. */
 async function loadSamples(inTx: Db, directory: Directory, today: Date) {
   const all = await createPaths(inTx);
@@ -421,6 +447,7 @@ export async function seedIfEmpty({ db, directory }: { db: Db; directory: Direct
     await runOnce(inTx, "sample-camera-set", () => completeCameraSet(ctx, today));
     await runOnce(inTx, "sample-multi-team", () => addMultiTeamExample(ctx, today));
     await runOnce(inTx, "sample-rhythm", () => addSatInWeeks(inTx, today));
+    await runOnce(inTx, "sample-camera-techniques", () => addCameraTechniques(inTx));
   });
   return filled;
 }

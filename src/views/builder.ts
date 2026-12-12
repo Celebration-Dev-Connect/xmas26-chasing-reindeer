@@ -130,6 +130,7 @@ export function builderPage(b: Builder, viewer: Viewer, notice?: string): string
     body: `
       <p><a href="/lead">Back to my team</a></p>
       <h1>${escapeHtml(b.position.name)}</h1>
+      ${b.position.shared ? `<p class="muted">A team path. ${escapeHtml(b.position.shared.who)} get this card.</p>` : ""}
       <nav class="chips">${tiers}</nav>
       ${b.path ? existingPath(b, b.path) : emptyTier(b)}`,
   });

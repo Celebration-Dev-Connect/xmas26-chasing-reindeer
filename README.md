@@ -44,8 +44,13 @@ Run `./launchpad dev` (or open your live link), then pick a demo person on the s
 The sample team is Production: Video Director, Camera 1–6 and Graphics 1–3, each with all five
 tiers already planned.
 
-**Build a plan from scratch:** sign in as **Tevinn**, who leads a new Lighting team with no plans.
-**Chase** leads just the Production Graphics positions.
+**Build a plan from scratch:** sign in as **Chase** or **Robin**, who lead a new Audio team (Front of
+House and Monitors) with no plans. **Tevinn** leads Lighting. Chase also leads just the Production
+Graphics positions.
+
+**Team paths:** training that several positions share, with its own card. Leads add one under
+Training paths on **My team**, for the whole team or one group such as every Camera position. As
+**Zoe**, open the draft **Camera Techniques** path and publish it: every camera operator gets it.
 
 **Let the judges in:** on the sign-in page, "New here? Jump in" takes a name and a position. They're
 signed in at once and show up on their lead's tracker, ready to be signed off. There's no real

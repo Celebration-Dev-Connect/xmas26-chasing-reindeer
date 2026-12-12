@@ -14,14 +14,16 @@ import { leadRoutes } from "./routes/lead.ts";
 import { lookupRoutes } from "./routes/lookup.ts";
 import { meRoutes } from "./routes/me.ts";
 import { shareRoutes } from "./routes/share.ts";
+import { withTeamPaths } from "./team-paths.ts";
 import { escapeHtml, layout } from "./views/layout.ts";
 import { signInPage, type DemoChoice } from "./views/sign-in.ts";
 import { welcomePage } from "./views/welcome.ts";
 
 const DEMO_ABOUT: Record<string, string> = {
   [DEMO_PEOPLE.productionLead]: "Leads the Production team",
-  [DEMO_PEOPLE.graphicsLead]: "Leads Production Graphics",
-  [DEMO_PEOPLE.lightingLead]: "Leads the new Lighting team, with no plans yet",
+  [DEMO_PEOPLE.graphicsLead]: "Leads Production Graphics and the new Audio team",
+  [DEMO_PEOPLE.lightingLead]: "Leads the new Lighting team",
+  [DEMO_PEOPLE.audioLead]: "Leads the new Audio team, with no plans yet",
   [DEMO_PEOPLE.volunteer]: "Just starting, one step short of a Bronze card",
   [DEMO_PEOPLE.midway]: "Part way there, with a Gold card",
   [DEMO_PEOPLE.multiTeam]: "Growing on four different teams",
@@ -30,7 +32,7 @@ const DEMO_ABOUT: Record<string, string> = {
 };
 
 export function createApp(db: Db, base: Directory, options: Partial<RewardsContext> = {}) {
-  const directory = withDemoPeople(base, db);
+  const directory = withTeamPaths(withDemoPeople(base, db), db);
   const ctx: RewardsContext = { ...options, db, directory };
   const app = express();
   app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
@@ -52,7 +54,7 @@ export function createApp(db: Db, base: Directory, options: Partial<RewardsConte
     const demo: DemoChoice[] = found.filter((p) => p !== undefined)
       .map((p) => ({ id: p.id, name: fullName(p), about: DEMO_ABOUT[p.id]! }));
     const teams = await directory.teams();
-    const positions = await directory.positions();
+    const positions = (await directory.positions()).filter((p) => !p.shared); // nobody joins a team path
     const joined: DemoChoice[] = [];
     for (const person of directory.joined().reverse()) {
       const [position] = await directory.positionsOf(person.id);

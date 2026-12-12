@@ -5,7 +5,7 @@
 //   • Only add things (tables, columns with a default, indexes). Don't DROP or DELETE.
 //   • Change src/schema.ts to match; a test checks the two agree.
 // Example of the next one:
-//   { id: "004-step-links", statements: ["ALTER TABLE steps ADD COLUMN IF NOT EXISTS link text"] },
+//   { id: "005-step-links", statements: ["ALTER TABLE steps ADD COLUMN IF NOT EXISTS link text"] },
 
 export type Migration = { id: string; statements: string[] };
 
@@ -65,6 +65,14 @@ export const MIGRATIONS: Migration[] = [
     statements: [
       "ALTER TABLE checkins ADD COLUMN IF NOT EXISTS served boolean NOT NULL DEFAULT true",
       "ALTER TABLE checkins ADD COLUMN IF NOT EXISTS attended boolean NOT NULL DEFAULT false",
+    ],
+  },
+  // Training for a whole team, or a group of its positions.
+  {
+    id: "004-team-paths",
+    statements: [
+      table("team_paths", `id serial PRIMARY KEY, team_id text NOT NULL, name text NOT NULL, family text,
+        created_at timestamptz NOT NULL DEFAULT now()`),
     ],
   },
 ];

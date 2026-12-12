@@ -38,7 +38,8 @@ describe("sample data", () => {
   });
 
   it("publishes all five tiers for every Production position", async () => {
-    const paths = await opened.db.select().from(schema.paths).where(eq(schema.paths.teamId, DEMO_TEAMS.production));
+    const paths = (await opened.db.select().from(schema.paths).where(eq(schema.paths.teamId, DEMO_TEAMS.production)))
+      .filter((p) => !p.positionId.startsWith("t")); // not the team path
     expect(paths).toHaveLength(10 * 5);
     expect(paths.every((p) => p.publishedAt)).toBe(true);
   });

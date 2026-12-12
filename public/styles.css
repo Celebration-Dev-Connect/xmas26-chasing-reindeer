@@ -780,6 +780,22 @@ summary {
   font-weight: 800;
 }
 
+.for-whom {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.team-path {
+  max-width: 28rem;
+  margin-top: 1rem;
+}
+
+.team-path h3 {
+  margin: 0;
+}
+
 .rhythm .actions {
   align-items: center;
 }

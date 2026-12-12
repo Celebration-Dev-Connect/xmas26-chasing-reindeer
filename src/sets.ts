@@ -17,6 +17,12 @@ export type PositionSet = {
 };
 
 /** Only the sets this person has started: they hold at least one of the positions. */
+/** "Camera 3" is number 3 of the Camera family. Other names belong to none. */
+export function numbered(name: string): { family?: string; number?: string } {
+  const [, family, number] = /^(.*\S)\s+(\d+)$/.exec(name) ?? [];
+  return { family, number };
+}
+
 export function positionSets(
   positions: Position[],
   teamName: (teamId: string) => string,
@@ -24,8 +30,8 @@ export function positionSets(
 ): PositionSet[] {
   const families = new Map<string, PositionSet>();
   for (const position of positions) {
-    const [, family, number] = /^(.*\S)\s+(\d+)$/.exec(position.name) ?? [];
-    if (!family) continue;
+    const { family, number } = numbered(position.name);
+    if (!family || position.shared) continue;
     const key = `${position.teamId}:${family}`;
     const set = families.get(key) ??
       { teamId: position.teamId, teamName: teamName(position.teamId), family, members: [], tier: 0, lapsed: false };

@@ -10,7 +10,13 @@ export type Person = { id: string; firstName: string; lastName: string };
 export type PositionLead = { personId: string; name: string; positionIds: string[] };
 
 export type Team = { id: string; name: string; memberIds: string[]; leaderIds: string[]; positionLeads?: PositionLead[] };
-export type Position = { id: string; name: string; teamId: string };
+export type Position = {
+  id: string;
+  name: string;
+  teamId: string;
+  /** Set on a team path: not a position people are scheduled in, but one they hold by holding these. */
+  shared?: { covers: string[]; who: string };
+};
 
 export type Directory = {
   teams(): Promise<Team[]>;
@@ -34,7 +40,11 @@ export async function ledBy(directory: Directory, personId: string): Promise<Led
     return (team.positionLeads ?? [])
       .filter((lead) => lead.personId === personId)
       .map((lead) => ({
-        team, name: lead.name, whole: false, positions: theirs.filter((p) => lead.positionIds.includes(p.id)),
+        team, name: lead.name, whole: false,
+        // Their positions, and any team path written for those alone.
+        positions: theirs.filter((p) => p.shared
+          ? p.shared.covers.every((id) => lead.positionIds.includes(id))
+          : lead.positionIds.includes(p.id)),
       }));
   });
 }

@@ -7,6 +7,7 @@ import {
 } from "../paths.ts";
 import { TIER_NAMES, type RewardsContext } from "../rewards.ts";
 import { builderPage, type Builder } from "../views/builder.ts";
+import { createTeamPath } from "../team-paths.ts";
 import { intParam, noteFrom, notFound } from "./http.ts";
 
 export function builderRoutes(ctx: RewardsContext): Router {
@@ -34,6 +35,13 @@ export function builderRoutes(ctx: RewardsContext): Router {
 
   const builderUrl = (positionId: string, tier: number, note?: string) =>
     `/lead/positions/${positionId}/paths/${tier}${note ? `?note=${note}` : ""}`;
+
+  router.post("/lead/teams/:teamId/paths", signedIn, async (req, res) => {
+    const id = await createTeamPath(ctx, {
+      personId: currentPerson(res).id, teamId: String(req.params.teamId), name: req.body?.name, family: req.body?.family,
+    });
+    res.redirect(303, builderUrl(id, 1));
+  });
 
   router.get("/lead/positions/:positionId/paths/:tier", signedIn, async (req, res) => {
     const found = await tierILead(req, res, req.params.tier);
