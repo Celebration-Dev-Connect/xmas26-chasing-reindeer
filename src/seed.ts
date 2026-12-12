@@ -7,7 +7,7 @@ import { DEMO_PEOPLE, DEMO_POSITIONS, DEMO_TEAMS } from "./demo.ts";
 import { runOnce, type Db } from "./db.ts";
 import type { Directory } from "./directory.ts";
 import {
-  addMonths, CATEGORY_XP, checkIn, evaluate, openReward, signOff, type RewardsContext,
+  addMonths, CATEGORY_XP, checkIn, evaluate, FRAMES, NOTES, openReward, signOff, STICKERS, type RewardsContext,
 } from "./rewards.ts";
 import {
   checkins,
@@ -295,6 +295,24 @@ async function loadHistory(ctx: RewardsContext, all: Paths, person: Progress, to
   }
 }
 
+/** The published paths these positions already have, with their steps. */
+async function pathsFor(db: Db, positionIds: string[]): Promise<Paths> {
+  const all: Paths = new Map();
+  for (const positionId of positionIds) {
+    const found = await db.select().from(paths)
+      .where(and(eq(paths.positionId, positionId), eq(paths.archived, false))).orderBy(asc(paths.tier));
+    const list: SeededPath[] = [];
+    for (const path of found.filter((p) => p.publishedAt)) {
+      const added = await db.select({ id: steps.id, category: steps.category }).from(pathSteps)
+        .innerJoin(steps, eq(steps.id, pathSteps.stepId))
+        .where(eq(pathSteps.pathId, path.id)).orderBy(asc(pathSteps.position));
+      list.push({ id: path.id, tier: path.tier, teamId: path.teamId, steps: added });
+    }
+    all.set(positionId, list);
+  }
+  return all;
+}
+
 /**
  * For a database loaded before grouped sets existed: gives the veteran the rest of the cameras
  * without resetting anyone's progress. Does nothing once they have them.
@@ -307,19 +325,7 @@ async function completeCameraSet(ctx: RewardsContext, today: Date) {
     .where(and(eq(cards.personId, personId), eq(cards.positionId, P.camera3), eq(cards.tier, 5)));
   if (has) return;
 
-  const all: Paths = new Map();
-  for (const positionId of rest) {
-    const found = await db.select().from(paths)
-      .where(and(eq(paths.positionId, positionId), eq(paths.archived, false))).orderBy(asc(paths.tier));
-    const list: SeededPath[] = [];
-    for (const path of found.filter((p) => p.publishedAt)) {
-      const added = await db.select({ id: steps.id, category: steps.category }).from(pathSteps)
-        .innerJoin(steps, eq(steps.id, pathSteps.stepId))
-        .where(eq(pathSteps.pathId, path.id)).orderBy(asc(pathSteps.position));
-      list.push({ id: path.id, tier: path.tier, teamId: path.teamId, steps: added });
-    }
-    all.set(positionId, list);
-  }
+  const all = await pathsFor(db, rest);
   await loadHistory(ctx, all, { personId, positions: rest.map((id) => [id, 5]) }, today);
 }
 
@@ -341,18 +347,98 @@ async function addMultiTeamExample(ctx: RewardsContext, today: Date) {
  * month is left for them to complete.
  */
 async function addSatInWeeks(db: Db, today: Date) {
-  const thisMonth = monthOf(weekOf(today));
   for (const personId of [DEMO_PEOPLE.veteran, DEMO_PEOPLE.multiTeam, DEMO_PEOPLE.midway]) {
-    const mine = await db.select().from(checkins).where(eq(checkins.personId, personId)).orderBy(asc(checkins.week));
-    const done = new Set<string>();
-    for (const { week } of mine) {
-      const month = monthOf(week);
-      if (month >= thisMonth || done.has(month)) continue;
-      done.add(month);
-      await db.update(checkins).set({ attended: true })
-        .where(and(eq(checkins.personId, personId), eq(checkins.week, week)));
-    }
+    await sitInEarlierMonths(db, personId, today);
   }
+}
+
+/** Marks one week of each earlier month they checked in as also sat in a service. */
+async function sitInEarlierMonths(db: Db, personId: string, today: Date) {
+  const thisMonth = monthOf(weekOf(today));
+  const mine = await db.select().from(checkins).where(eq(checkins.personId, personId)).orderBy(asc(checkins.week));
+  const done = new Set<string>();
+  for (const { week } of mine) {
+    const month = monthOf(week);
+    if (month >= thisMonth || done.has(month)) continue;
+    done.add(month);
+    await db.update(checkins).set({ attended: true })
+      .where(and(eq(checkins.personId, personId), eq(checkins.week, week)));
+  }
+}
+
+/** Paths for the showcase's other teams, for any of these positions that has none of its own yet. */
+async function addShowcasePaths(db: Db, safety: number) {
+  const { worship, greeting, hospitality } = DEMO_TEAMS;
+  const at = DEMO_POSITIONS;
+  const plans: [teamId: string, positionId: string, tiers: Item[][]][] = [
+    [worship, at.vocals, [
+      [s("Meet the Worship team", "orientation", "Say hello and find the green room."), cp(safety),
+        skill("Hold your mic like a pro", "Close, steady, and never pointed at a speaker."),
+        cp(milestone("Sing your first Sunday", "You're on the platform."))],
+      [skill("Learn the set by Thursday", "Words and melody, no surprises."),
+        cp(milestone("Sing a month without a lyric sheet", "Eyes up, on the room."))],
+      [skill("Find a harmony and hold it", "Support the lead, don't race them."),
+        cp(milestone("Lead one song", "Bring the room in."))],
+      [skill("Follow the leader's cues", "Ready for the extra chorus."),
+        cp(milestone("Lead a whole set", "Start to finish."))],
+      [skill("Teach a new vocalist", "Warm up together and listen."),
+        cp(milestone("Lead worship at Christmas", "The big one."))],
+    ]],
+    [hospitality, at.host, [
+      [s("Meet the Hospitality team", "orientation", "Find the kettle and the spare chairs."), cp(safety),
+        cp(milestone("Host a Sunday", "Everyone gets a hello."))],
+      [skill("Spot someone on their own", "Go over, learn their name."),
+        cp(milestone("Introduce a newcomer to a group", "Don't leave until they're talking."))],
+      [skill("Plan a welcome lunch", "Numbers, food, and someone to pray."),
+        cp(milestone("Host a welcome lunch", "Your table, your guests."))],
+    ]],
+    [greeting, at.welcomeDesk, [
+      [s("Meet the Greeting team", "orientation", "Learn where everything is."), cp(safety),
+        cp(milestone("Run the desk for a service", "Answers, directions and a smile."))],
+      [skill("Sign a family in to Kids", "Quick, friendly and accurate."),
+        cp(milestone("Train someone on the desk", "Show them how you do it."))],
+    ]],
+  ];
+  for (const [teamId, positionId, tiers] of plans) {
+    const [has] = await db.select().from(paths)
+      .where(and(eq(paths.positionId, positionId), eq(paths.archived, false))).limit(1);
+    if (!has) await addPaths(db, new Map(), teamId, positionId, tiers);
+  }
+}
+
+/** One person with a card of every rank, the whole of Production at Diamond, and a full shelf of extras. */
+async function addShowcase(ctx: RewardsContext, today: Date) {
+  const { db } = ctx;
+  const personId = DEMO_PEOPLE.showcase;
+  const [safety] = await db.select().from(steps).where(eq(steps.title, "Yearly safety")).limit(1);
+  if (!safety) return;
+  await addShowcasePaths(db, safety.id);
+
+  const production = [P.videoDirector, P.camera1, P.camera2, P.camera3, P.camera4, P.camera5, P.camera6,
+    P.graphics1, P.graphics2, P.graphics3];
+  const positions: Progress["positions"] = [
+    ...production.map((id): Progress["positions"][number] => [id, 5]),
+    [P.vocals, 4, 1], // Emerald, on the way to Diamond
+    [P.usher, 3], // Gold
+    [P.host, 2, 1], // Silver
+    [P.welcomeDesk, 1, 1], // Bronze
+  ];
+
+  // One surprise per weekly check-in until they have one of everything.
+  const surprises: Extra[] = [
+    ...FRAMES.map((name): Extra => ({ kind: "frame", name })),
+    ...STICKERS.map((name): Extra => ({ kind: "sticker", name })),
+    ...NOTES.map((name): Extra => ({ kind: "note", name })),
+  ];
+  const all = await pathsFor(db, positions.map(([id]) => id));
+  await loadHistory({ ...ctx, drawExtra: () => surprises.shift() ?? null }, all,
+    { personId, positions, streak: 12 }, today);
+  await sitInEarlierMonths(db, personId, today);
+  await db.insert(cardSettings).values([
+    { personId, positionId: P.videoDirector, frame: "Holly" },
+    { personId, positionId: P.camera1, frame: "Starlight" },
+    { personId, positionId: P.graphics1, frame: "Snowfall" },
+  ]).onConflictDoNothing();
 }
 
 /**
@@ -448,6 +534,7 @@ export async function seedIfEmpty({ db, directory }: { db: Db; directory: Direct
     await runOnce(inTx, "sample-multi-team", () => addMultiTeamExample(ctx, today));
     await runOnce(inTx, "sample-rhythm", () => addSatInWeeks(inTx, today));
     await runOnce(inTx, "sample-camera-techniques", () => addCameraTechniques(inTx));
+    await runOnce(inTx, "sample-showcase", () => addShowcase(ctx, today));
   });
   return filled;
 }

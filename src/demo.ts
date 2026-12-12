@@ -5,6 +5,7 @@ export const DEMO_PEOPLE = {
   graphicsLead: "1221", // leads only the Graphics positions
   lightingLead: "1222", // a new team with no plans yet
   audioLead: "1223", // leads Audio together with the graphics lead
+  showcase: "1224", // a card of every rank, across five teams
   volunteer: "1209", // one step short of Camera 3 Bronze
   midway: "1213", // Gold Camera 2
   multiTeam: "1137", // progressing on four teams
@@ -12,7 +13,7 @@ export const DEMO_PEOPLE = {
   lapsed: "1057", // yearly safety has expired
 } as const;
 
-export const DEMO_TEAMS = { production: "2", ushers: "5", cafe: "7", kids: "10", security: "12", lighting: "13", audio: "14" } as const;
+export const DEMO_TEAMS = { production: "2", worship: "1", greeting: "4", ushers: "5", cafe: "7", hospitality: "8", kids: "10", security: "12", lighting: "13", audio: "14" } as const;
 
 export const DEMO_POSITIONS = {
   videoDirector: "34",
@@ -27,6 +28,9 @@ export const DEMO_POSITIONS = {
   graphics3: "43",
   kidsClassLeader: "26",
   usher: "17",
+  vocals: "2",
+  welcomeDesk: "16",
+  host: "23",
   cashier: "22",
   lighting: "44",
 } as const;

@@ -44,6 +44,9 @@ Run `./launchpad dev` (or open your live link), then pick a demo person on the s
 The sample team is Production: Video Director, Camera 1–6 and Graphics 1–3, each with all five
 tiers already planned.
 
+**Show off a full collection:** **Holly** holds a card of every rank across five teams, all of
+Production at Diamond, and is past level 20.
+
 **Build a plan from scratch:** sign in as **Chase** or **Robin**, who lead a new Audio team (Front of
 House and Monitors) with no plans. **Tevinn** leads Lighting. Chase also leads just the Production
 Graphics positions.

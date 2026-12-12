@@ -8,7 +8,7 @@ import { createDirectory, type Directory } from "../src/directory.ts";
 import { openReward, signOff } from "../src/rewards.ts";
 import * as schema from "../src/schema.ts";
 import { seedIfEmpty } from "../src/seed.ts";
-import { positionStatuses } from "../src/view.ts";
+import { personView, positionStatuses } from "../src/view.ts";
 
 const { volunteer, midway, multiTeam, veteran, lapsed, productionLead } = DEMO_PEOPLE;
 const { camera3, graphics1 } = DEMO_POSITIONS;
@@ -49,7 +49,7 @@ describe("sample data", () => {
     expect((await tiersOf("1177")).filter((t) => t === 5)).toHaveLength(2);
     expect((await tiersOf("1132")).filter((t) => t === 5)).toHaveLength(2);
     expect(await tiersOf(midway)).toEqual([2, 3]);
-    expect(await tiersOf("1090")).toEqual([0]); // brand new
+    expect(new Set(await tiersOf("1090"))).toEqual(new Set([0])); // brand new, in two positions
     expect(await tiersOf("1009")).toEqual([0]);
   });
 
@@ -114,5 +114,17 @@ describe("sample data", () => {
     await seedIfEmpty({ db: opened.db, directory }); // as on a restart
     expect(await opened.db.select().from(schema.completions)
       .where(eq(schema.completions.personId, veteran))).toHaveLength(0);
+  });
+
+  it("has a showcase with a card of every rank, all of Production at Diamond, past level 20", async () => {
+    const view = await personView({ db: opened.db, directory }, (await directory.person(DEMO_PEOPLE.showcase))!);
+    expect(view.level).toBeGreaterThanOrEqual(20);
+    expect(new Set(view.cards.map((c) => c.tier))).toEqual(new Set([1, 2, 3, 4, 5]));
+    const production = view.cards.filter((c) => c.teamName === "Production");
+    expect(production.map((c) => c.tier)).toEqual(Array(10).fill(5));
+    expect(new Set(view.cards.map((c) => c.teamName)).size).toBe(5);
+    expect(view.snowflakes.length).toBeGreaterThanOrEqual(2);
+    expect(view.awards).toHaveLength(4);
+    expect(view.waiting).toEqual([]);
   });
 });
