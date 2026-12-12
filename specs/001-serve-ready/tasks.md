@@ -28,7 +28,7 @@ imports end in `.ts`. Escape all text put into HTML. Never log names or emails.
 - [X] T002 Run `npx -y github:Celebration-Dev-Connect/pco-practice-api init` (adds `pco-data/`,
   `PCO.md`, `src/pco.ts`, `tests/pco.test.ts`, `.env.example` and two `Dockerfile` lines), then
   `./launchpad test`, commit and push
-- [ ] T003 Run `./launchpad deploy` with the otherwise untouched starter and confirm the printed URL
+- [X] T003 Run `./launchpad deploy` with the otherwise untouched starter and confirm the printed URL
   returns 200
 
 ## Phase 2: Foundation (blocks all stories)
