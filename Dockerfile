@@ -11,10 +11,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src
 COPY public ./public
 
-# Practice Planning Center (https://github.com/Celebration-Dev-Connect/pco-practice-api)
-COPY --from=ghcr.io/celebration-dev-connect/pco-practice-api:1 /pco /pco
-COPY pco-data /pco/data
+# The invented church that stands in for Planning Center.
+COPY pco-data ./pco-data
 
 USER node
 EXPOSE 8080
-CMD ["/pco/with-pco", "node", "src/server.ts"]
+CMD ["node", "src/server.ts"]

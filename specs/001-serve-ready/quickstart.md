@@ -1,27 +1,16 @@
 # Quickstart: check Serve Ready works
 
-## Setup (once, one teammate)
-
-```sh
-git add -A && git commit -m "docs: plan" # init commits everything, so start clean
-cp README.md /tmp/pitch.md               # init overwrites README.md
-./launchpad init node
-# paste the pitch under "Our pitch" in the new README.md
-npx -y github:Celebration-Dev-Connect/pco-practice-api init
-./launchpad test && git add -A && git commit -m "chore: add practice Planning Center"
-git push && ./launchpad deploy
-```
-
 ## Run locally
 
-Two terminals:
+One terminal:
 
 ```sh
-npx -y github:Celebration-Dev-Connect/pco-practice-api   # port 4010
-./launchpad dev                                           # http://localhost:8080
+npm install        # first time only
+./launchpad dev    # http://localhost:8080
 ```
 
-After editing `pco-data/`: `npx -y github:Celebration-Dev-Connect/pco-practice-api check`.
+Planning Center is mocked from `pco-data/`. After editing those files, run `./launchpad test`, and
+restart the app. To start the training data over, stop the app and delete `.data/`.
 
 ## Demo walk-through (under 3 minutes)
 

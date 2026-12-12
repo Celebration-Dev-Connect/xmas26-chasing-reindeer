@@ -18,7 +18,7 @@ createApp(db, directory).listen(port, async () => {
     if (await seedIfEmpty({ db, directory })) console.log("Loaded the sample training data.");
   } catch (error) {
     const reason = error instanceof Error ? error.message.split("\n")[0] : "unknown error";
-    console.error(`Couldn't load the sample data (is the Practice Planning Center running?): ${reason}`);
+    console.error(`Couldn't load the sample data: ${reason}`);
     console.error("It will try again on the next start.");
   }
 });

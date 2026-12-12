@@ -1,5 +1,10 @@
 # Practice Planning Center: the guide
 
+> **Serve Ready doesn't run this server for now.** The app reads the invented records in
+> `pco-data/` directly (`src/directory.ts`) and never contacts Planning Center, real or practice.
+> The `check` command below still works for validating edits to `pco-data/`. The rest of this guide
+> is for if a real connection is added later.
+
 A stand-in for [Planning Center's API](https://developer.planning.center/docs/) (PCO). It answers
 every documented address of PCO's eight products in PCO's exact layout, using an **invented
 church**. Build against it, demo with it, and switch to the real thing later by changing three

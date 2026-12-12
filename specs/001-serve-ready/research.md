@@ -14,21 +14,13 @@
 ## Planning Center data
 Checked against a copy of the practice data on 2026-12-12.
 
-- **Decision**: Read from the Practice Planning Center, cache in memory for 5 minutes, and keep
-  using the old copy if a refresh fails:
-  - teams and members: `/services/v2/teams`, `/services/v2/teams/{id}/people`
-  - positions: `/services/v2/teams/{id}/team_positions`
-  - leaders: `/services/v2/teams/{id}/team_leaders`
-  - one person's positions:
-    `/services/v2/people/{id}/person_team_position_assignments?include=team_position.team`
-  - sign-in and search: `/people/v2/people` with `where[emails][address]` or `where[search_name]`
+- **Decision** (changed during the build): mock Planning Center inside the app. `src/directory.ts`
+  reads the invented records in `pco-data/` and nothing calls any Planning Center, so there are no
+  credentials, rate limits or second server. The `Directory` type is the seam for a real client later.
 - **Gap**: The invented church has no `TeamLeader` or `PersonTeamPositionAssignment` records, and
   no "Camera 3 Operator" position. Add them in `pco-data/services/` and run the PCO `check`.
-- **Note**: `/services/v2/teams/{id}/person_team_position_assignments` returned nothing for a test
-  record, so positions are read per person.
-- **Errors**: PCO error messages keep the status and path only, without the query or response body,
-  so searched names and emails never reach the logs.
-- **Alternatives**: Infer positions from scheduled volunteers (only covers scheduled people).
+- **Alternatives**: Run the Practice Planning Center beside the app and call it over HTTP (built
+  first, then replaced); infer positions from scheduled volunteers (only covers scheduled people).
 
 ## Database changes
 - **Decision**: A `SCHEMA_VERSION` number; when it changes, drop and recreate the app's tables and

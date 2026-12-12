@@ -74,8 +74,8 @@ You'll change it into your project, one small step at a time. It's written in Ty
 - **Save a new kind of thing** (e.g. teams, tags, notes): add a table in `src/schema.ts` and a
   matching `CREATE TABLE` in `src/db.ts`, then copy `src/entries.ts` as a pattern.
 - **Use the data from JavaScript in the browser**: `/api/entries` gives the saved messages as JSON.
-- **Need Planning Center data?** Never use the church's real data. Use the Practice Planning
-  Center: see the Planning Center section in `AGENTS.md`.
+- **Planning Center data** is mocked: the app reads the invented records in `pco-data/` and never
+  contacts Planning Center. Never put the church's real data there.
 
 Your database is saved in `.data/` on your laptop. When deployed, your team gets its own real
 database automatically. **Use made-up data only:** your app's link is public.

@@ -36,7 +36,7 @@ export function createApp(db: Db, directory: Directory) {
     try {
       res.type("html").send(signInPage(await demoChoices()));
     } catch {
-      res.status(503).type("html").send(signInPage([], "Planning Center isn't answering. Try again in a moment."));
+      res.status(503).type("html").send(signInPage([], "Sign-in isn't working right now. Try again in a moment."));
     }
   });
 

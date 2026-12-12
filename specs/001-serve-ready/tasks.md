@@ -10,7 +10,8 @@ to get wrong and deploys run the tests.
 same phase.
 
 **Code rules**: TypeScript run directly by Node 24, so no enums, TSX or parameter properties, and
-imports end in `.ts`. Escape all text put into HTML. Never log names or emails.
+imports end in `.ts`. Escape all text put into HTML. Never log names or emails. From T012 on, the app
+makes no outbound requests.
 
 ## Phase 1: Setup
 
@@ -88,138 +89,177 @@ imports end in `.ts`. Escape all text put into HTML. Never log names or emails.
 
 **Checkpoint**: the app starts, a demo person can sign in, and sample paths and rewards exist.
 
-## Phase 3: US1 - See my training journey (P1) 🎯 MVP
+## Phase 3: Cut the Planning Center connection (do first)
+
+**Goal**: Planning Center is mocked inside the app, so it cannot contact any Planning Center, real or
+practice.
+
+**Independent test**: With nothing else running, `./launchpad dev` loads the sample data and the demo
+people can sign in.
+
+- [X] T012 Replace the Planning Center client with an in-app mock behind the existing `Directory` type
+  in `src/directory.ts`:
+  1. `createDirectory()` answers from the invented records in `pco-data/`, read once from disk with
+     paths resolved from the module: `people/Person.json`, `people/Email.json`, `services/Team.json`
+     (member ids in `relationships.people`), `services/TeamPosition.json`, `services/TeamLeader.json`
+     and `services/PersonTeamPositionAssignment.json`. Relationships hold plain id strings. `search`
+     is a case-insensitive part-of-name match, ordered by last name, at most 100, and an empty term
+     finds nobody. `findByEmail` is an exact, case-insensitive match. Remove `makeCache` and the
+     paging code.
+  2. Delete `src/pco.ts`, `tests/pco.test.ts` and `.env.example`.
+  3. In `Dockerfile`, remove the `COPY --from=.../pco-practice-api` line and `COPY pco-data /pco/data`,
+     add `COPY pco-data ./pco-data`, and set `CMD ["node", "src/server.ts"]`.
+  4. Add `tests/directory.test.ts`, using the real `pco-data/`: the four demo people and their
+     positions, the Film and Production leaders, an email lookup, and `seedIfEmpty` on a memory
+     database (so broken data still blocks a deploy). Also check that no file under `src/` contains
+     `fetch(`, `planningcenter` or `PCO_`.
+  5. Remove wording about a server that might be down from `src/server.ts` and `src/app.ts`, and
+     update the task numbers in their comments and in `src/rewards.ts` (`/me` is T014, renewal T030).
+  6. Say that the data is now read from files, with no practice server, in `PCO.md` (a note at the
+     top), `README.md`, and `plan.md`, `research.md` and `quickstart.md` in this folder.
+  7. Run `./launchpad test`, and check a `docker build` of the image starts and returns 200 on `/`.
+
+**Checkpoint**: one process, no Planning Center connection. Deploy.
+
+## Phase 4: US1 - See my training journey (P1) 🎯 MVP
 
 **Goal**: A volunteer sees their cards and opens sealed rewards.
 
 **Independent test**: Sign in as the demo volunteer; cards, next step, completed steps, XP, level and
 awards show, a waiting reward opens once, and its card appears only after opening.
 
-- [ ] T012 [US1] In `src/rewards.ts`, compute a person's view: run `evaluate`; paths are published
-  bronze paths for every position held plus `assignments`; the collection also includes every position with an earned
-  card. Return steps done, next step, and only from opened rewards: card tier per position,
-  checkpoints, awards, extras, XP and level (level L starts at 25×L×(L−1) XP)
-- [ ] T013 [US1] Add `GET /me` and `GET /me/positions/:positionId` in `src/routes/me.ts` and
-  `src/views/me.ts`: the person's teams, card collection, progress to the next tier and XP level,
-  awards, waiting rewards, steps by tier with their instructions and checkpoints, a plain "In
-  training" card for a position with no opened tier, and a friendly empty message when no path
-  exists
-- [ ] T014 [P] [US1] Style the five tier cards (Bronze, Silver, Gold, Emerald, Diamond) with a title
-  such as "Diamond Camera 3 Operator", a plain "In training" card, frames (Starlight, Snowfall, Holly) and a faded "refresh me"
-  state in `public/styles.css`
-- [ ] T015 [US1] Add `POST /me/rewards/:id/open` (JSON
-  `{xp, levelUp, checkpoints, cards, awards, extra}`) in `src/routes/me.ts` and a flip-and-confetti
-  reveal in `public/reveal.js`; honour reduced motion
-- [ ] T016 [US1] Show collected frames, stickers and notes in `src/views/me.ts`, and add
+- [ ] T013 [US1] Add a person's view in `src/view.ts`: run `evaluate`, then use `personPaths` and
+  `orderedSteps` from `src/rewards.ts`; the collection also includes every position with an earned
+  card, even after leaving the team. Return steps done and next step, and only from opened rewards:
+  card tier per position, checkpoints, awards, extras, XP (`openedXp`) and level (`levelFor`,
+  `levelStart`)
+- [ ] T014 [US1] Move `GET /me` out of `src/app.ts` and add `GET /me/positions/:positionId` in
+  `src/routes/me.ts` and `src/views/me.ts`: the person's teams, card collection, progress to the next
+  tier and XP level, awards, waiting rewards, steps by tier with instructions and checkpoints, a plain
+  "In training" card for a position with no opened tier, and a friendly empty message when no path
+  exists. 404 for a position that is not theirs
+- [ ] T015 [P] [US1] Style the five tier cards (Bronze, Silver, Gold, Emerald, Diamond) with a title
+  such as "Diamond Camera 3 Operator", a plain "In training" card, frames (Starlight, Snowfall, Holly)
+  and a faded "refresh me" state in `public/styles.css`
+- [ ] T016 [US1] Add `POST /me/rewards/:id/open` in `src/routes/me.ts`, returning `openReward`'s JSON
+  `{xp, levelUp, checkpoints, cards, awards, extra}` (404 when it is not theirs), and a
+  flip-and-confetti reveal in `public/reveal.js`; honour reduced motion
+- [ ] T017 [US1] Show collected frames, stickers and notes in `src/views/me.ts`, and add
   `POST /me/cards/:positionId/frame` (`frame=` a collected frame or `none`, else 403) in
   `src/routes/me.ts`
-- [ ] T017 [US1] Add sharing: `POST /me/cards/:positionId/share` (`on=true|false`) and public
-  `GET /share/:token` in `src/routes/share.ts`, using a random token. The public card shows only
-  first name, position, team, highest opened tier and frame, is never faded, and returns 404 when
-  sharing is off. A position with no opened tier cannot be shared
+- [ ] T018 [US1] Add sharing: `POST /me/cards/:positionId/share` (`on=true|false`) and public
+  `GET /share/:token` in `src/routes/share.ts`, using a random token. The public card shows only first
+  name, position, team, highest opened tier and frame, is never faded, and returns 404 when sharing is
+  off. A position with no opened tier cannot be shared
 
-## Phase 4: US2 - Sign off a step (P1) 🎯 MVP
+## Phase 5: US2 - Sign off a step (P1) 🎯 MVP
 
 **Goal**: A lead signs off on a phone and the volunteer gets a sealed reward.
 
 **Independent test**: Sign off the demo volunteer's last Bronze step; they get a sealed reward with XP
 and a Bronze card. Undo removes it.
 
-- [ ] T018 [US2] Add `undo` in `src/rewards.ts`, allowed for leaders of `signed_team_id` or of the
+- [ ] T019 [US2] Add `undo` in `src/rewards.ts`, allowed for leaders of `signed_team_id` or of the
   step's owning team: delete the completion and its XP, checkpoints that needed it, card tiers on any
   path that used that step plus all higher tiers of those positions and their bonuses, recheck awards,
-  and delete rewards left empty
-- [ ] T019 [US2] Test in `tests/rewards.test.ts`: shared step pays XP once, lower tiers gate higher
-  ones, an earned tier with a new or expired step does not block the next, an unassigned,
-  expired-step, empty or draft tier is not awarded, a sealed card is hidden from the
-  volunteer, undo removes what depended on the step, self sign-off is rejected
-- [ ] T020 [US2] Add `GET /lead`, `GET /lead/people/:personId/positions/:positionId` and
+  and delete rewards left empty. Turn off sharing for a position left with no opened card, and remove
+  a frame from a card if it is no longer collected
+- [ ] T020 [US2] Test in `tests/rewards.test.ts` what is not covered yet: a sealed card is hidden from
+  the volunteer, and undo removes everything that depended on the step
+- [ ] T021 [US2] Add `GET /lead`, `GET /lead/people/:personId/positions/:positionId` and
   `POST /lead/people/:personId/paths/:pathId/steps/:stepId/sign` and `/undo` in `src/routes/lead.ts`
-  and `src/views/lead.ts`, with large tap targets; 403 unless allowed by data-model.md
-- [ ] T021 [US2] Add `POST /lead/people/:personId/paths/:pathId/assign` (tiers 2–5, leaders of the
-  path's team, published paths only) in `src/routes/lead.ts` with a button on the sign-off screen; run `evaluate` after it
+  and `src/views/lead.ts`, with large tap targets. Only leaders of the path's team see and sign
+  (`requireLeaderOf`); the owning team of a shared step may also post an undo. Turn `RuleError` into a
+  400 with its message in `src/app.ts`, and link to `/lead` from `src/views/layout.ts` for leaders
+- [ ] T022 [US2] Add `POST /lead/people/:personId/paths/:pathId/assign` (tiers 2–5, published paths
+  only, leaders of the path's team, 400 unless the person holds the position) in `src/routes/lead.ts`
+  with a button on the sign-off screen; run `evaluate` after it
 
-## Phase 5: US3 - "What can they do?" lookup (P1) 🎯 MVP
+## Phase 6: US3 - "What can they do?" lookup (P1) 🎯 MVP
 
 **Goal**: Any leader reads anyone's readiness at a glance.
 
 **Independent test**: As a lead of another team, search part of a name and see status and tier per
 position with no sign-off buttons.
 
-- [ ] T022 [US3] Add `positionStatus` in `src/rewards.ts`: Needs Refresher if a step behind an earned
+- [ ] T023 [US3] Add `positionStatus` in `src/view.ts`: Needs Refresher if a step behind an earned
   card expired, else Ready if it has a card, else In Progress. Count cards whether or not their reward
   is opened, including positions the person has left
-- [ ] T023 [US3] Add `GET /lookup?q=` and `GET /lookup/:personId` in `src/routes/lookup.ts` and
-  `src/views/lookup.ts`: leaders only, status, highest tier, read-only published steps with who signed and when
+- [ ] T024 [US3] Add `GET /lookup?q=` and `GET /lookup/:personId` in `src/routes/lookup.ts` and
+  `src/views/lookup.ts`: status, highest tier, and read-only published steps with who signed and when.
+  Leaders of any team only (add `requireAnyLeader` in `src/auth.ts`), linked from
+  `src/views/layout.ts`
 
-## Phase 6: US6 - Weekly serving check-in (P1) 🎯 MVP
+## Phase 7: US6 - Weekly serving check-in (P1) 🎯 MVP
 
 **Goal**: A reason to come back each week.
 
 **Independent test**: Check in twice in one week; only the first gives a reward.
 
-- [ ] T024 [US6] Add `checkIn` in `src/rewards.ts`: once per Monday–Sunday week in
-  America/Edmonton, 5 XP in a sealed reward with a possible extra, streak count, Four-Week Streak
-  award; a missed week resets the streak and removes nothing
-- [ ] T025 [US6] Add `POST /me/check-in` in `src/routes/me.ts` and a button with the streak in
+- [ ] T025 [US6] Add `checkIn` in `src/rewards.ts`: once per Monday–Sunday week in America/Edmonton
+  (`week` is the Monday as YYYY-MM-DD), 5 XP in a sealed reward with a possible extra, streak count
+  from `longestStreak`'s rule, Four-Week Streak award; a missed week resets the streak and removes
+  nothing
+- [ ] T026 [US6] Add `POST /me/check-in` in `src/routes/me.ts` and a button with the streak in
   `src/views/me.ts`
 
 **Checkpoint**: MVP is demoable. Deploy.
 
-## Phase 7: US4 - Build and reuse paths (P2)
+## Phase 8: US4 - Build and reuse paths (P2)
 
 **Goal**: Leads build their own tiers and reuse other teams' work.
 
 **Independent test**: Build a 5-step path, "use shared" one step from another team, assign it, and
 see it in the volunteer's collection.
 
-- [ ] T026 [US4] Create `src/paths.ts`: create a draft path per position and tier; publish it
-  (needs a step, one-way); add, edit (title,
-  category, instructions, `valid_months`), move, checkpoint and archive steps (never delete); only the
-  owning team edits a step; XP comes from the category; "use shared" links the step, "make a copy"
-  creates a new one; copy another team's path, as a draft, choosing use or copy per step
-- [ ] T027 [US4] Add the builder routes `GET /lead/positions/:positionId/paths/:tier`,
+- [ ] T027 [US4] Create `src/paths.ts`: create a draft path per position and tier; publish it (needs a
+  step, one-way); add, edit (title, category, instructions, `valid_months`), move, checkpoint and
+  archive steps (never delete); only the owning team edits a step; XP comes from the category; "use
+  shared" links the step, "make a copy" creates a new one; copy another team's path, as a draft,
+  choosing use or copy per step
+- [ ] T028 [US4] Add the builder routes `GET /lead/positions/:positionId/paths/:tier`,
   `POST /lead/paths/:pathId/publish`, `.../steps`, `.../steps/:stepId` and
   `POST /lead/positions/:positionId/copy-path` in `src/routes/builder.ts` and `src/views/builder.ts`
-- [ ] T028 [US4] Add `POST /lead/people/:personId/paths/:pathId/order` (move up, down or last; never
+- [ ] T029 [US4] Add `POST /lead/people/:personId/paths/:pathId/order` (move up, down or last; never
   waives a step) in `src/routes/lead.ts`, using `step_order`; run `evaluate` after it
 
-## Phase 8: US5 - Refreshers (P3)
+## Phase 9: US5 - Refreshers (P3)
 
 **Goal**: Expiring training is visible and renewable.
 
 **Independent test**: The 13-month-old completion shows Needs Refresher and a faded card; signing
 again restores Ready and pays 10 XP.
 
-- [ ] T029 [US5] In `src/rewards.ts`, let `signOff` renew an expiring or expired step: update signer, team and
-  date, pay 10 XP once per renewal, and run `evaluate`
-- [ ] T030 [US5] Show expiring and expired steps and the faded card in `src/views/me.ts`,
-  `src/views/lead.ts` and `src/views/lookup.ts`, with a re-sign button on both for the team's leader
+- [ ] T030 [US5] In `src/rewards.ts`, let `signOff` renew an expiring or expired step: update signer,
+  team and date, pay 10 XP once per renewal, and run `evaluate`
+- [ ] T031 [US5] Show expiring and expired steps and the faded card in `src/views/me.ts`,
+  `src/views/lead.ts` and `src/views/lookup.ts`, with a re-sign button on the lead and lookup screens
+  for the team's leader
 
-## Phase 9: Polish
+## Phase 10: Polish
 
-- [ ] T031 Update the file table in `README.md` to match the real files
-- [ ] T032 Run `./launchpad test`, walk through [quickstart.md](quickstart.md) on a phone, fix what
+- [ ] T032 Update the file table in `README.md` to match the real files
+- [ ] T033 Run `./launchpad test`, walk through [quickstart.md](quickstart.md) on a phone, fix what
   breaks, then `./launchpad deploy`
 
 ## Dependencies and order
 
-- T001 → T002 → T003, then Phase 2. T004–T007 can run in parallel; T008 needs T006 and T007; T009
-  needs T005 and T006; T010 needs T009; T011 needs T004, T008 and T010.
-- US1 needs Phase 2. US2 needs Phase 2 and is best after US1's screens. US3 needs Phase 2. US6 needs
-  US1.
+- Phases 1 and 2 are done.
+- T012 goes first. It keeps the `Directory` type, so later tasks don't depend on how it answers.
+- US1: T013 before T014; T016–T018 need T014.
+- US2 needs T012 and is best after US1's screens. US3 needs T012. US6 needs US1.
 - US4 needs US2. US5 needs US2 and US3.
 
 ## Working in parallel
 
-- Phase 2: one person each on T004, T005, T006 and T007.
-- US1: T014 (styles) alongside T012–T013.
-- After US1: one person each on US2, US3 and US6. They share `src/rewards.ts`, so pull often.
+- US1: T015 (styles) alongside T013–T014.
+- After US1: one person each on US2, US3 and US6. They share `src/rewards.ts`, `src/view.ts` and
+  `src/views/layout.ts`, so pull often.
 
 ## Strategy
 
-1. Phases 1–2, deploying early (T003).
-2. Phases 3–6 are the MVP (T001–T025): cards, sealed rewards, sign-off, assignment, lookup and weekly
-   check-in on seeded paths. **Stop, try it, deploy.**
+1. T012, then deploy.
+2. Phases 4–7 are the rest of the MVP (T013–T026): cards, sealed rewards, sign-off, assignment, lookup
+   and weekly check-in on seeded paths. **Stop, try it, deploy.**
 3. Add US4 and then US5 as time allows. The full SC-005 demo, which includes building a path, needs
    US4.

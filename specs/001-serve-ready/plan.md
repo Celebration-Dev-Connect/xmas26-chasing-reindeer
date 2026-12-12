@@ -7,28 +7,27 @@
 
 A phone-first web app where volunteers collect tiered position cards and leads sign off training
 steps. Built on the Launchpad **Node starter**: one Express container serving server-rendered pages,
-Postgres when deployed and PGlite locally. People, teams, positions and leaders come from the
-Practice Planning Center running inside the same container.
+Postgres when deployed and PGlite locally. Planning Center is mocked: people, teams, positions and
+leaders are read from the invented records in `pco-data/`, and the app makes no outbound requests.
 
 ## Technical Context
 
 **Language/Version**: TypeScript on Node 24, run directly (no build step)
 
 **Primary Dependencies**: Express 5, drizzle-orm, pg, PGlite (all already in the starter); no new
-ones. Practice Planning Center added by its `init` command.
+ones.
 
 **Storage**: Postgres (`DATABASE_URL`) deployed, PGlite in `./.data` locally. Stores only training
-data; people and teams are read from Planning Center.
+data; people and teams are read from the mock.
 
-**Testing**: Vitest (starter). Tests are optional; keep the health check, the PCO client test and a
-few tests for the reward rules, because a failing test blocks deploy.
+**Testing**: Vitest (starter). Tests are optional; keep the health check, the data checks and tests
+for the reward rules and the demo walk-through, because a failing test blocks deploy.
 
 **Target Platform**: Linux container on the Launchpad; used in phone and laptop browsers
 
 **Project Type**: Web application, single project
 
-**Performance Goals**: Pages feel instant for a demo; stay under the practice API's limit of 100
-requests per 20 seconds by caching
+**Performance Goals**: Pages feel instant for a demo
 
 **Constraints**: One container on `$PORT` 8080, `/` returns 200; invented data only; public URL
 
@@ -41,7 +40,7 @@ requests per 20 seconds by caching
 | I. Fun First | Pass | Card art, sealed-reward reveal and shiny extras are first-class work |
 | II. Demo Over Durability | Pass | Email-only sign-in, seeded demo data, no migrations |
 | III. Keep It Simple | Pass | Starter stack only; no front-end framework, no background jobs |
-| IV. A Few Hard Lines | Pass | Practice PCO only; no secrets; logs carry no names or emails |
+| IV. A Few Hard Lines | Pass | Invented Practice PCO data only; no secrets; logs carry no names or emails |
 | Platform Constraints | Pass | Starter Dockerfile; deploy only via `./launchpad deploy` |
 
 Re-checked after design: still passes, with nothing to justify.
@@ -65,8 +64,7 @@ src/
 ├── auth.ts                  # sign-in cookie, requireUser, requireLeaderOf
 ├── demo.ts                  # ids of the demo people, teams and positions
 ├── db.ts, schema.ts         # tables (replaces the guestbook)
-├── pco.ts                   # from PCO init, plus directory.ts for cached lookups
-├── directory.ts             # people, teams, positions, leaders
+├── directory.ts             # the Planning Center mock: people, teams, positions, leaders
 ├── rewards.ts               # sign-off, XP, tiers, awards, sealed rewards, check-in
 ├── paths.ts                 # build, copy, share and reorder paths
 ├── seed.ts                  # demo paths and progress
@@ -103,7 +101,6 @@ needs step 4, for building a path.
 
 - `./launchpad init` overwrites `README.md` and `.gitignore` and commits everything in the folder.
   Commit first, then put the pitch back under "Our pitch".
-- The PCO test and Docker build fetch from GitHub; a network outage blocks deploy.
 - The scope is large for a hackathon. Stop after step 3 if time runs short; the seed data still
   makes a demo of cards, sign-off, check-in and lookup.
 
